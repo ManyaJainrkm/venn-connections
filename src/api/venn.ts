@@ -72,22 +72,24 @@ function clampBlend(value: unknown): number {
 // and optional activity preferences. Returns the new submission id so the client
 // can attach later connection requests to it.
 export const submitOnboarding = createServerFn({ method: "POST" })
-  .validator((input: { answers: string[]; blend: number; activityPreferences: (number | null)[] }) => {
-    if (!input || !Array.isArray(input.answers)) {
-      throw new Error("answers are required");
-    }
-    const answers = input.answers.slice(0, 3).map((a) => String(a ?? "").trim());
-    if (answers.length < 3 || answers.some((a) => a.length === 0)) {
-      throw new Error("all three answers are required");
-    }
-    return {
-      answers,
-      blend: clampBlend(input.blend),
-      activityPreferences: Array.isArray(input.activityPreferences)
-        ? input.activityPreferences.slice(0, 20)
-        : [],
-    };
-  })
+  .validator(
+    (input: { answers: string[]; blend: number; activityPreferences: (number | null)[] }) => {
+      if (!input || !Array.isArray(input.answers)) {
+        throw new Error("answers are required");
+      }
+      const answers = input.answers.slice(0, 3).map((a) => String(a ?? "").trim());
+      if (answers.length < 3 || answers.some((a) => a.length === 0)) {
+        throw new Error("all three answers are required");
+      }
+      return {
+        answers,
+        blend: clampBlend(input.blend),
+        activityPreferences: Array.isArray(input.activityPreferences)
+          ? input.activityPreferences.slice(0, 20)
+          : [],
+      };
+    },
+  )
   .handler(async ({ data }): Promise<{ submissionId: number }> => {
     const [submission] = await db
       .insert(submissions)
@@ -118,11 +120,9 @@ export const setConnection = createServerFn({ method: "POST" })
     if (!Number.isInteger(personId) || personId <= 0) {
       throw new Error("a valid personId is required");
     }
-    const submissionId =
-      input?.submissionId == null ? null : Number(input.submissionId);
+    const submissionId = input?.submissionId == null ? null : Number(input.submissionId);
     return {
-      submissionId:
-        submissionId != null && Number.isInteger(submissionId) ? submissionId : null,
+      submissionId: submissionId != null && Number.isInteger(submissionId) ? submissionId : null,
       personId,
       active: Boolean(input?.active),
     };
