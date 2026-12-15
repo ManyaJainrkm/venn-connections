@@ -135,17 +135,14 @@ const seedPeople: SeedPerson[] = [
     personal: 94,
     color: "avatar-coral",
     whyWork: "You both notice the human story hiding inside the assignment.",
-    whyPersonal: "You both love a deep conversation that starts with something wonderfully unserious.",
+    whyPersonal:
+      "You both love a deep conversation that starts with something wonderfully unserious.",
     answers: [
       "Rereading books. I thought life was too short. Then I reread a book I loved at sixteen and realized the book hadn't changed, but I'd become a completely different reader. It's like visiting an old friend.",
       "An essay on unreliable narrators. The annoying thing is that I've started noticing how unreliable I am when I tell stories about my own life. Very inconvenient research side effect.",
       "People's marginal notes in secondhand books. Someone wrote 'girl, leave him' in my copy of Jane Eyre and I think about that stranger constantly.",
     ],
-    highlights: [
-      "a completely different reader",
-      "stories about my own life",
-      "girl, leave him",
-    ],
+    highlights: ["a completely different reader", "stories about my own life", "girl, leave him"],
   },
   {
     name: "Noah Williams",
