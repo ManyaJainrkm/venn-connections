@@ -1,4 +1,4 @@
-import { db } from "./client";
+import { getDb } from "./client";
 import { people, personAnswers } from "./schema";
 
 type SeedPerson = {
@@ -169,6 +169,7 @@ const seedPeople: SeedPerson[] = [
 ];
 
 async function seed() {
+  const db = await getDb();
   const existing = await db.select({ id: people.id }).from(people).limit(1);
   if (existing.length > 0) {
     console.log("People already seeded — skipping. (Delete .data/venn.db to reseed.)");

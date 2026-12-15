@@ -1,21 +1,45 @@
-import { drizzle } from "drizzle-orm/libsql";
-
+import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "./schema";
 
-// Local dev writes to a file; production points at Turso (libsql://...) via env.
-// The two runtimes need different libSQL entry points:
-//   - Node (dev): the default client, which supports file: URLs.
-//   - Cloudflare Workers (prod): the web client (pure fetch/HTTP), since the
-//     native addon the Node client loads can't run on the Workers runtime.
-// We pick by URL scheme so the same schema and queries work in both.
-const url = process.env["TURSO_DATABASE_URL"] ?? "file:./.data/venn.db";
-const authToken = process.env["TURSO_AUTH_TOKEN"];
+type Db = LibSQLDatabase<typeof schema>;
 
-const { createClient } = url.startsWith("file:")
-  ? await import("@libsql/client")
-  : await import("@libsql/client/web");
+// On Cloudflare Workers, secrets are bindings. They are usually mirrored onto
+// process.env, but read them from the Workers env module as a fallback. The
+// specifier is a variable so the bundler and local Node dev leave it alone.
+async function readWorkerEnv(): Promise<Record<string, string | undefined>> {
+  try {
+    const specifier = "cloudflare:workers";
+    const mod = (await import(/* @vite-ignore */ specifier)) as {
+      env?: Record<string, string | undefined>;
+    };
+    return mod.env ?? {};
+  } catch {
+    return {};
+  }
+}
 
-const client = createClient(authToken ? { url, authToken } : { url });
+async function createDb(): Promise<Db> {
+  const workerEnv = await readWorkerEnv();
+  const url =
+    process.env["TURSO_DATABASE_URL"] ?? workerEnv["TURSO_DATABASE_URL"] ?? "file:./.data/venn.db";
+  const authToken = process.env["TURSO_AUTH_TOKEN"] ?? workerEnv["TURSO_AUTH_TOKEN"];
 
-export const db = drizzle(client, { schema });
+  const { createClient } = url.startsWith("file:")
+    ? await import("@libsql/client")
+    : await import("@libsql/client/web");
+  const client = createClient(authToken ? { url, authToken } : { url });
+  return drizzle(client, { schema });
+}
+
+let dbPromise: Promise<Db> | undefined;
+
+// Created on first use, inside a request, so Worker secrets are available.
+export function getDb(): Promise<Db> {
+  dbPromise ??= createDb().catch((error) => {
+    dbPromise = undefined;
+    throw error;
+  });
+  return dbPromise;
+}
+
 export { schema };

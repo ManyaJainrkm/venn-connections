@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, asc, desc, eq } from "drizzle-orm";
 
-import { db } from "../db/client";
+import { getDb } from "../db/client";
 import {
   connectionRequests,
   people,
@@ -28,6 +28,7 @@ export type MatchPerson = {
 // reaches the client bundle.
 export const getPeople = createServerFn({ method: "GET" }).handler(
   async (): Promise<MatchPerson[]> => {
+    const db = await getDb();
     const rows = await db
       .select()
       .from(people)
@@ -89,6 +90,7 @@ export const submitOnboarding = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<{ submissionId: number }> => {
+    const db = await getDb();
     const [submission] = await db
       .insert(submissions)
       .values({
@@ -128,6 +130,7 @@ export const setConnection = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<{ active: boolean }> => {
+    const db = await getDb();
     const whereClause =
       data.submissionId == null
         ? and(eq(connectionRequests.personId, data.personId))
@@ -171,6 +174,7 @@ export type ConnectionRequest = {
 // points at. Powers the /connections page.
 export const getConnectionRequests = createServerFn({ method: "GET" }).handler(
   async (): Promise<ConnectionRequest[]> => {
+    const db = await getDb();
     const rows = await db
       .select({
         id: connectionRequests.id,
