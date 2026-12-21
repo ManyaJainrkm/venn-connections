@@ -1,12 +1,15 @@
 # Collage artwork
 
 Every image in this folder can be used in the floating intro collage. Images are
-looked up by file name without the extension, so `red-daisy.png` is `'red-daisy'`.
+looked up by file name without the extension, so `red-daisy.webp` is `'red-daisy'`.
 Placement, size, depth and rotation live in `introSections` in `src/routes/index.tsx`.
 A cut that names a missing file is hidden.
 
-Use transparent PNG or WebP cutouts. The large statue and hand collages
-(`statue-hibiscus`, `statue-halo`, `hand-laurel`) suit big slots of 200–260 px.
-The sticker-sheet pieces are about 100–150 px wide and look best at 120 px or less.
+Each piece has been recut with an uneven, hand-scissored paper margin so it reads
+like something cut out of a magazine. New pieces should be transparent PNG or WebP
+cutouts, ideally 600 px or larger, processed the same way.
+
+`lightning-bolt`, `mushroom`, `red-phone-booth` and `orange-fruit-branch` come from a
+low-resolution sheet, so keep them at about 110 px or smaller.
 
 To add a piece, drop the file here and add a cut for it in `introSections`.

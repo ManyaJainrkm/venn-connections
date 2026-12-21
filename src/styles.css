@@ -137,9 +137,12 @@ mark { background: var(--highlight); color: inherit; padding: 1px 2px; border-ra
 .tone-calm { background: color-mix(in oklch, var(--sage) 15%, var(--background)); }
 .cutout { position: absolute; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); z-index: 1; pointer-events: none; will-change: transform, opacity; }
 .artwork-cutout { width: min(calc(var(--s) * 1px), 19vw); height: min(calc(var(--s) * 1px), 19vw); }
-.artwork-cutout img { display: block; width: 100%; height: 100%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
+.artwork-cutout img { display: block; width: 100%; height: 100%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 3px 4px oklch(0.3 0.02 85 / 0.18)); animation: cutout-float var(--fd, 9s) ease-in-out var(--fdel, 0s) infinite; }
+.artwork-cutout[data-dragging=true] img { animation-play-state: paused; }
+@keyframes cutout-float { 0%, 100% { transform: translate(-50%, -50%) translate(0, 0) rotate(0deg); } 33% { transform: translate(-50%, -50%) translate(var(--fx), calc(var(--fy) * -1)) rotate(var(--fr)); } 66% { transform: translate(-50%, -50%) translate(calc(var(--fx) * -0.6), var(--fy)) rotate(calc(var(--fr) * -1)); } }
+@media (max-width: 640px) { .artwork-cutout[data-near] { display: none; } }
 .artwork-cutout[data-dragging=true] img { cursor: grabbing; filter: drop-shadow(0 10px 14px oklch(0.3 0.02 85 / 0.25)); }
-@media(prefers-reduced-motion:reduce) { .artwork-cutout img { pointer-events: none; cursor: default; } }
+@media(prefers-reduced-motion:reduce) { .artwork-cutout img { pointer-events: none; cursor: default; animation: none; } }
 .fill-coral { background: var(--coral); }
 .fill-yellow { background: var(--yellow); }
 .fill-primary { background: var(--primary); }

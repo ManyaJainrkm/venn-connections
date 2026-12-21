@@ -47,16 +47,17 @@ for (const [path, url] of Object.entries(artFiles)) artworks[path.replace(/^.*\/
 type Cut = [x: number, y: number, size: number, artwork: string, depth: number, rot: number];
 const introSections: { line: ReactNode; tone: string; cuts: Cut[] }[] = [
  { line: <>Most apps sort you by <em>major.</em></>, tone: 'warm', cuts: [
-  [13,20,240,'statue-hibiscus',1.2,-8],[35,12,100,'anatomical-heart',0.6,8],[58,10,85,'lightning-bolt',0.9,12],[86,20,230,'statue-halo',0.9,8],
-  [68,16,140,'butterfly',1.5,14],[8,62,115,'red-daisy',0.8,-12],[93,60,110,'tongue',1.1,-8],[16,88,185,'telephone',0.7,-8],
-  [38,92,105,'black-sunglasses',1.4,-14],[67,88,180,'saturn',1,15],[88,90,110,'orange-armchair',1.3,10] ] },
+  [10,17,230,'statue-hibiscus',1.2,-8],[33,11,95,'anatomical-heart',0.6,8],[55,9,75,'lightning-bolt',0.9,12],[76,13,125,'butterfly',1.5,14],
+  [92,31,200,'statue-halo',0.9,8],[6,49,105,'red-daisy',0.8,-12],[31,36,70,'letter-o-1',1.1,-10],[68,64,95,'black-sunglasses',1.3,-8],
+  [94,71,110,'tongue',1.1,-8],[14,85,170,'telephone',0.7,-8],[40,89,85,'moon',1.4,-14],[63,88,165,'saturn',1,15],[86,91,90,'letter-a',1.2,10] ] },
  { line: <>Venn listens to <em>how you write</em> about yourself.</>, tone: 'cool', cuts: [
-  [14,20,250,'hand-laurel',0.9,-6],[86,20,125,'classical-marble-profile',1.2,10],[42,13,80,'letter-c-2',1.1,-10],[49,11,80,'letter-u-2',0.9,6],
-  [56,13,80,'letter-t-1',1.2,-4],[94,64,110,'moon',0.7,12],[7,66,110,'purple-mushrooms',1,-10],[24,88,125,'unicorn',0.8,8],
-  [57,90,110,'zeppelin',1.3,-6],[82,87,110,'gas-mask',0.6,-10] ] },
+  [12,19,230,'hand-laurel',0.9,-6],[38,11,110,'classical-marble-profile',1.2,10],[62,13,75,'letter-e',1.1,-8],[87,18,150,'unicorn',0.8,8],
+  [72,36,70,'mushroom',1,8],[28,64,80,'purple-mushrooms',1,-10],[6,58,105,'gas-mask',0.7,-10],[94,57,100,'stone-seal-figurine',0.9,12],
+  [20,88,135,'zeppelin',1.3,-6],[50,90,100,'orange-fruit-branch',0.8,6],[81,87,80,'red-phone-booth',1.1,-6] ] },
  { line: <>Three questions. <em>Your own words.</em></>, tone: 'calm', cuts: [
-  [13,23,115,'orange-fruit-branch',0.5,-5],[87,24,105,'mushroom',0.6,-14],[12,80,105,'red-phone-booth',0.45,-8],[85,80,115,'stone-seal-figurine',0.5,12],
-  [50,90,140,'butterfly',0.4,0],[43,12,75,'letter-a',0.4,-8],[50,11,75,'letter-o-1',0.5,6],[57,12,75,'letter-e',0.4,-6] ] },
+  [14,21,150,'statue-halo',0.5,-5],[50,12,90,'anatomical-heart',0.5,6],[86,22,115,'butterfly',0.6,-12],[30,37,62,'letter-a',0.5,-8],
+  [70,63,66,'letter-o-1',0.5,8],[7,62,100,'moon',0.45,10],[93,64,100,'red-daisy',0.5,-10],[18,87,115,'saturn',0.4,6],
+  [50,90,115,'unicorn',0.4,0],[82,86,85,'letter-e',0.5,-6] ] },
 ];
 function Intro() {
  const root = useRef<HTMLDivElement>(null);
@@ -112,7 +113,7 @@ function Intro() {
  }, []);
  return <div ref={root} className="intro-stack">
   {introSections.map((section, i) => <section key={i} className={`intro-section tone-${section.tone}`}>
-   {section.cuts.filter(([, , , artwork]) => artworks[artwork]).map(([x, y, size, artwork, depth, rot], j) => <span key={j} aria-hidden="true" data-cut="" data-x={x} data-y={y} data-depth={depth} data-rot={rot} className="cutout artwork-cutout" style={{ left: `${x}%`, top: `${y}%`, '--s': size, transform: `rotate(${rot}deg)` } as CSSProperties}><img src={artworks[artwork]} alt="" width={768} height={768} loading={i === 0 ? 'eager' : 'lazy'} draggable={false}/></span>)}
+   {section.cuts.filter(([, , , artwork]) => artworks[artwork]).map(([x, y, size, artwork, depth, rot], j) => <span key={j} aria-hidden="true" data-cut="" data-x={x} data-y={y} data-depth={depth} data-rot={rot} data-near={x > 24 && x < 76 && y > 28 && y < 72 ? '' : undefined} className="cutout artwork-cutout" style={{ left: `${x}%`, top: `${y}%`, '--s': size, '--fd': `${7 + ((i * 7 + j * 3) % 6)}s`, '--fdel': `${-(j * 1.3).toFixed(1)}s`, '--fx': `${4 + (j % 3) * 3}px`, '--fy': `${6 + (j % 4) * 2}px`, '--fr': `${1.5 + (j % 3)}deg`, transform: `rotate(${rot}deg)` } as CSSProperties}><img src={artworks[artwork]} alt="" width={768} height={768} loading={i === 0 ? 'eager' : 'lazy'} draggable={false}/></span>)}
    <p className="intro-line">{section.line}</p>
   </section>)}
   {visible && <a href="#questionnaire" className="skip-intro" onClick={event => { event.preventDefault(); document.getElementById('questionnaire')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }}>Skip intro <ArrowRight className="size-3"/></a>}
