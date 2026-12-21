@@ -9,19 +9,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import collage from '@/assets/venn-collage.png';
 import vennLogo from '@/assets/venn-logo.png';
-import portrait from '@/assets/portrait.png.asset.json';
-import astronaut from '@/assets/astronaut.png.asset.json';
-import poppy from '@/assets/poppy.png.asset.json';
-import moonFace from '@/assets/moon-face.png.asset.json';
-import lips from '@/assets/lips.png.asset.json';
-import tealLeaf from '@/assets/teal-leaf.png.asset.json';
-import dahlia from '@/assets/dahlia.png.asset.json';
-import feather from '@/assets/feather.png.asset.json';
-import botanical from '@/assets/pink-botanical.png.asset.json';
-import sageLeaf from '@/assets/sage-leaf.png.asset.json';
-import cloud from '@/assets/lavender-cloud.png.asset.json';
-import copperMoon from '@/assets/copper-moon.png.asset.json';
-import pinkPaper from '@/assets/pink-paper.png.asset.json';
 import telephone from '@/assets/cutout-telephone.png';
 import butterfly from '@/assets/cutout-butterfly.png';
 import saturnHand from '@/assets/cutout-saturn-hand.png';
@@ -52,7 +39,13 @@ function HighlightedAnswer({ text, phrase }: { text: string; phrase: string }) {
  if (index < 0) return <>{text}</>;
  return <>{text.slice(0, index)}<mark>{text.slice(index, index + phrase.length)}</mark>{text.slice(index + phrase.length)}</>;
 }
-const artworks = { portrait: portrait.url, astronaut: astronaut.url, poppy: poppy.url, moon: moonFace.url, lips: lips.url, leaf: tealLeaf.url, dahlia: dahlia.url, feather: feather.url, botanical: botanical.url, sage: sageLeaf.url, cloud: cloud.url, copperMoon: copperMoon.url, paper: pinkPaper.url, telephone, butterfly, saturn: saturnHand };
+// Collage artwork: drop transparent PNG/JPG/WebP cutouts into src/assets/art/
+// named after the slot (e.g. poppy.png). Slots without a file are hidden.
+const artFiles = import.meta.glob<string>('../assets/art/*.{png,jpg,jpeg,webp}', { eager: true, import: 'default' });
+function art(name: string): string | undefined {
+ return Object.entries(artFiles).find(([path]) => path.replace(/^.*\//, '').replace(/\.\w+$/, '') === name)?.[1];
+}
+const artworks: Record<'portrait' | 'astronaut' | 'poppy' | 'moon' | 'lips' | 'leaf' | 'dahlia' | 'feather' | 'botanical' | 'sage' | 'cloud' | 'copperMoon' | 'paper' | 'telephone' | 'butterfly' | 'saturn', string | undefined> = { portrait: art('portrait'), astronaut: art('astronaut'), poppy: art('poppy'), moon: art('moon-face'), lips: art('lips'), leaf: art('teal-leaf'), dahlia: art('dahlia'), feather: art('feather'), botanical: art('pink-botanical'), sage: art('sage-leaf'), cloud: art('lavender-cloud'), copperMoon: art('copper-moon'), paper: art('pink-paper'), telephone, butterfly, saturn: saturnHand };
 type Cut = [x: number, y: number, size: number, artwork: keyof typeof artworks, depth: number, rot: number];
 const introSections: { line: ReactNode; tone: string; cuts: Cut[] }[] = [
  { line: <>Most apps sort you by <em>major.</em></>, tone: 'warm', cuts: [
@@ -120,7 +113,7 @@ function Intro() {
  }, []);
  return <div ref={root} className="intro-stack">
   {introSections.map((section, i) => <section key={i} className={`intro-section tone-${section.tone}`}>
-   {section.cuts.map(([x, y, size, artwork, depth, rot], j) => <span key={j} aria-hidden="true" data-cut="" data-x={x} data-y={y} data-depth={depth} data-rot={rot} className="cutout artwork-cutout" style={{ left: `${x}%`, top: `${y}%`, '--s': size, transform: `rotate(${rot}deg)` } as CSSProperties}><img src={artworks[artwork]} alt="" width={768} height={768} loading={i === 0 ? 'eager' : 'lazy'} draggable={false}/></span>)}
+   {section.cuts.filter(([, , , artwork]) => artworks[artwork]).map(([x, y, size, artwork, depth, rot], j) => <span key={j} aria-hidden="true" data-cut="" data-x={x} data-y={y} data-depth={depth} data-rot={rot} className="cutout artwork-cutout" style={{ left: `${x}%`, top: `${y}%`, '--s': size, transform: `rotate(${rot}deg)` } as CSSProperties}><img src={artworks[artwork]} alt="" width={768} height={768} loading={i === 0 ? 'eager' : 'lazy'} draggable={false}/></span>)}
    <p className="intro-line">{section.line}</p>
   </section>)}
   {visible && <a href="#questionnaire" className="skip-intro" onClick={event => { event.preventDefault(); document.getElementById('questionnaire')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }}>Skip intro <ArrowRight className="size-3"/></a>}
@@ -175,7 +168,8 @@ function PromptCutout({ index }: { index: number }) {
   const io = new IntersectionObserver(([entry]) => { if (entry?.isIntersecting) { setOpen(true); io.disconnect(); } }, { threshold: 1, rootMargin: '0px 0px -15% 0px' });
   io.observe(ref.current); return () => io.disconnect();
  }, [index]);
- return <span ref={ref} aria-hidden="true" className="prompt-cutout" data-open={open}><img src={[artworks.poppy, artworks.butterfly, artworks.sage][index]} alt="" width={768} height={768} loading="lazy" draggable={false}/></span>;
+ const src = [artworks.poppy, artworks.butterfly, artworks.sage][index];
+ return <span ref={ref} aria-hidden="true" className="prompt-cutout" data-open={open}>{src && <img src={src} alt="" width={768} height={768} loading="lazy" draggable={false}/>}</span>;
 }
 const activities = ['Parties & nights out', 'Study sessions', 'Jogging', 'Climbing', 'Career fairs', 'Research & academic expos'];
 const activityLevels = ['Not really', 'A little curious', 'Could be fun', 'Count me in'];
