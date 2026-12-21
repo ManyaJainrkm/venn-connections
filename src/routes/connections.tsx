@@ -4,7 +4,7 @@ import { getConnectionRequests } from '../api/venn';
 import vennLogo from '@/assets/venn-logo.png';
 
 export const Route = createFileRoute('/connections')({
- head: () => ({ meta: [{ title: 'Venn — Connection requests' }, { name: 'description', content: 'The connection requests made on Venn.' }] }),
+ head: () => ({ meta: [{ title: 'Venn: Connection requests' }, { name: 'description', content: 'The connection requests made on Venn.' }] }),
  loader: async () => await getConnectionRequests(),
  component: Connections,
 });

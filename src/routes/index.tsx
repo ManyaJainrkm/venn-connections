@@ -17,9 +17,9 @@ import earthYellow from '@/assets/earth-watercolor-yellow.png';
 
 export const Route = createFileRoute('/')({
  head: () => ({ meta: [
-  { title: 'Venn — Find your overlap' },
+  { title: 'Venn: Find your overlap' },
   { name: 'description', content: 'Find students you click with, for work or for life. Three questions, your own words, a little common ground.' },
-  { property: 'og:title', content: 'Venn — Find your overlap' },
+  { property: 'og:title', content: 'Venn: Find your overlap' },
   { property: 'og:description', content: 'Student connections beyond the usual labels. Find your people, in your own words.' },
   { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
  ] }), loader: async () => await getPeople(), component: Venn,
