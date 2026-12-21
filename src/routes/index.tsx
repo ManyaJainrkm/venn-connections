@@ -48,15 +48,15 @@ type Cut = [x: number, y: number, size: number, artwork: string, depth: number, 
 const introSections: { line: ReactNode; tone: string; cuts: Cut[] }[] = [
  { line: <>Most apps sort you by <em>major.</em></>, tone: 'warm', cuts: [
   [10,17,230,'statue-hibiscus',1.2,-8],[33,11,95,'anatomical-heart',0.6,8],[55,9,75,'lightning-bolt',0.9,12],[76,13,125,'butterfly',1.5,14],
-  [92,31,200,'statue-halo',0.9,8],[6,49,105,'red-daisy',0.8,-12],[31,36,70,'letter-o-1',1.1,-10],[68,64,95,'black-sunglasses',1.3,-8],
+  [92,31,200,'statue-halo',0.9,8],[6,49,105,'red-daisy',0.8,-12],[31,36,70,'letter-o-1',0.25,-10],[68,64,95,'black-sunglasses',0.3,-8],
   [94,71,110,'tongue',1.1,-8],[14,85,170,'telephone',0.7,-8],[40,89,85,'moon',1.4,-14],[63,88,165,'saturn',1,15],[86,91,90,'letter-a',1.2,10] ] },
  { line: <>Venn listens to <em>how you write</em> about yourself.</>, tone: 'cool', cuts: [
   [12,19,230,'hand-laurel',0.9,-6],[38,11,110,'classical-marble-profile',1.2,10],[62,13,75,'letter-e',1.1,-8],[87,18,150,'unicorn',0.8,8],
-  [72,36,70,'mushroom',1,8],[28,64,80,'purple-mushrooms',1,-10],[6,58,105,'gas-mask',0.7,-10],[94,57,100,'stone-seal-figurine',0.9,12],
+  [72,36,70,'mushroom',0.25,8],[28,64,80,'purple-mushrooms',0.25,-10],[6,58,105,'gas-mask',0.7,-10],[94,57,100,'stone-seal-figurine',0.9,12],
   [20,88,135,'zeppelin',1.3,-6],[50,90,100,'orange-fruit-branch',0.8,6],[81,87,80,'red-phone-booth',1.1,-6] ] },
  { line: <>Three questions. <em>Your own words.</em></>, tone: 'calm', cuts: [
-  [14,21,150,'statue-halo',0.5,-5],[50,12,90,'anatomical-heart',0.5,6],[86,22,115,'butterfly',0.6,-12],[30,37,62,'letter-a',0.5,-8],
-  [70,63,66,'letter-o-1',0.5,8],[7,62,100,'moon',0.45,10],[93,64,100,'red-daisy',0.5,-10],[18,87,115,'saturn',0.4,6],
+  [14,21,150,'statue-halo',0.5,-5],[50,12,90,'anatomical-heart',0.5,6],[86,22,115,'butterfly',0.6,-12],[30,37,62,'letter-a',0.2,-8],
+  [70,63,66,'letter-o-1',0.2,8],[7,62,100,'moon',0.45,10],[93,64,100,'red-daisy',0.5,-10],[18,87,115,'saturn',0.4,6],
   [50,90,115,'unicorn',0.4,0],[82,86,85,'letter-e',0.5,-6] ] },
 ];
 function Intro() {
