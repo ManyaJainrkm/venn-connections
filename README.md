@@ -1,5 +1,7 @@
 # Venn Connections
 
+**Live site:** https://manyajainrkm-venn-connections.manyajainrkm.workers.dev/
+
 What Venn is. Most apps match people by category: your major, your job title, your hometown. Venn matches on how you actually write about yourself. You answer three open questions in your own words, and the system compares the texture of your answers to everyone else's. The result is one list of people, and one slider that decides what kind of connection you're looking for. Slide it left and you get people to study or build with. Slide it right and you get people who share your sense of humor. The list re-sorts live as you drag. It's for students whose schedules don't leave room for meeting people by chance.
 
 Build a single-page React prototype. Frontend only, no backend, no auth, no API calls. All data hardcoded in the file.
