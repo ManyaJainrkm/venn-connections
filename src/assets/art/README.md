@@ -1,24 +1,12 @@
 # Collage artwork
 
-Drop cutout images here. Each file fills one slot in the floating intro collage.
-Name the file after its slot, using `.png`, `.jpg`, `.jpeg` or `.webp`.
-A slot with no file is simply hidden.
+Every image in this folder can be used in the floating intro collage. Images are
+looked up by file name without the extension, so `red-daisy.png` is `'red-daisy'`.
+Placement, size, depth and rotation live in `introSections` in `src/routes/index.tsx`.
+A cut that names a missing file is hidden.
 
-Best results come from a transparent PNG, roughly square, about 768–1200 px,
-with the subject cut out cleanly. Vintage, collage or "indie zine" style fits the existing butterfly and Saturn-hand pieces.
+Use transparent PNG or WebP cutouts. The large statue and hand collages
+(`statue-hibiscus`, `statue-halo`, `hand-laurel`) suit big slots of 200–260 px.
+The sticker-sheet pieces are about 100–150 px wide and look best at 120 px or less.
 
-| File name            | Slot                         |
-| -------------------- | ---------------------------- |
-| `portrait`           | vintage portrait / face      |
-| `astronaut`          | astronaut                    |
-| `poppy`              | red poppy flower             |
-| `moon-face`          | moon with a face             |
-| `lips`               | lips                         |
-| `teal-leaf`          | teal leaf                    |
-| `dahlia`             | dahlia flower                |
-| `feather`            | feather                      |
-| `pink-botanical`     | pink botanical illustration  |
-| `sage-leaf`          | sage leaf                    |
-| `lavender-cloud`     | lavender cloud               |
-| `copper-moon`        | copper moon                  |
-| `pink-paper`         | torn pink paper scrap        |
+To add a piece, drop the file here and add a cut for it in `introSections`.

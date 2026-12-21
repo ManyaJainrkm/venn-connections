@@ -39,25 +39,24 @@ function HighlightedAnswer({ text, phrase }: { text: string; phrase: string }) {
  if (index < 0) return <>{text}</>;
  return <>{text.slice(0, index)}<mark>{text.slice(index, index + phrase.length)}</mark>{text.slice(index + phrase.length)}</>;
 }
-// Collage artwork: drop transparent PNG/JPG/WebP cutouts into src/assets/art/
-// named after the slot (e.g. poppy.png). Slots without a file are hidden.
+// Collage artwork: every transparent PNG/JPG/WebP in src/assets/art/ is available
+// by its file name (e.g. "red-daisy"). A cut whose file is missing is hidden.
 const artFiles = import.meta.glob<string>('../assets/art/*.{png,jpg,jpeg,webp}', { eager: true, import: 'default' });
-function art(name: string): string | undefined {
- return Object.entries(artFiles).find(([path]) => path.replace(/^.*\//, '').replace(/\.\w+$/, '') === name)?.[1];
-}
-const artworks: Record<'portrait' | 'astronaut' | 'poppy' | 'moon' | 'lips' | 'leaf' | 'dahlia' | 'feather' | 'botanical' | 'sage' | 'cloud' | 'copperMoon' | 'paper' | 'telephone' | 'butterfly' | 'saturn', string | undefined> = { portrait: art('portrait'), astronaut: art('astronaut'), poppy: art('poppy'), moon: art('moon-face'), lips: art('lips'), leaf: art('teal-leaf'), dahlia: art('dahlia'), feather: art('feather'), botanical: art('pink-botanical'), sage: art('sage-leaf'), cloud: art('lavender-cloud'), copperMoon: art('copper-moon'), paper: art('pink-paper'), telephone, butterfly, saturn: saturnHand };
-type Cut = [x: number, y: number, size: number, artwork: keyof typeof artworks, depth: number, rot: number];
+const artworks: Record<string, string | undefined> = { telephone, butterfly, saturn: saturnHand };
+for (const [path, url] of Object.entries(artFiles)) artworks[path.replace(/^.*\//, '').replace(/\.\w+$/, '')] = url;
+type Cut = [x: number, y: number, size: number, artwork: string, depth: number, rot: number];
 const introSections: { line: ReactNode; tone: string; cuts: Cut[] }[] = [
  { line: <>Most apps sort you by <em>major.</em></>, tone: 'warm', cuts: [
-  [13,18,210,'portrait',1.2,-12],[36,12,105,'copperMoon',0.6,8],[86,18,220,'astronaut',0.9,8],[66,14,140,'butterfly',1.5,14],
-  [8,60,155,'poppy',0.8,-12],[93,58,170,'lips',1.1,-8],[16,87,185,'telephone',0.7,-8],[38,91,100,'paper',1.4,-18],
-  [67,88,180,'saturn',1,15],[88,88,145,'dahlia',1.3,12] ] },
+  [13,20,240,'statue-hibiscus',1.2,-8],[35,12,100,'anatomical-heart',0.6,8],[58,10,85,'lightning-bolt',0.9,12],[86,20,230,'statue-halo',0.9,8],
+  [68,16,140,'butterfly',1.5,14],[8,62,115,'red-daisy',0.8,-12],[93,60,110,'tongue',1.1,-8],[16,88,185,'telephone',0.7,-8],
+  [38,92,105,'black-sunglasses',1.4,-14],[67,88,180,'saturn',1,15],[88,90,110,'orange-armchair',1.3,10] ] },
  { line: <>Venn listens to <em>how you write</em> about yourself.</>, tone: 'cool', cuts: [
-  [13,18,190,'moon',0.9,-6],[85,18,190,'dahlia',1.2,12],[94,66,165,'leaf',0.7,12],[7,68,150,'botanical',1,-20],
-  [22,87,180,'butterfly',0.8,8],[57,90,175,'feather',1.3,-12],[82,87,165,'lips',0.6,-10],[48,13,125,'paper',1.1,15] ] },
+  [14,20,250,'hand-laurel',0.9,-6],[86,20,125,'classical-marble-profile',1.2,10],[42,13,80,'letter-c-2',1.1,-10],[49,11,80,'letter-u-2',0.9,6],
+  [56,13,80,'letter-t-1',1.2,-4],[94,64,110,'moon',0.7,12],[7,66,110,'purple-mushrooms',1,-10],[24,88,125,'unicorn',0.8,8],
+  [57,90,110,'zeppelin',1.3,-6],[82,87,110,'gas-mask',0.6,-10] ] },
  { line: <>Three questions. <em>Your own words.</em></>, tone: 'calm', cuts: [
-  [13,23,160,'cloud',0.5,-5],[87,26,145,'sage',0.6,-24],[12,80,145,'botanical',0.45,-12],[85,81,170,'feather',0.5,12],
-  [50,90,110,'butterfly',0.4,0],[50,13,90,'copperMoon',0.4,10] ] },
+  [13,23,115,'orange-fruit-branch',0.5,-5],[87,24,105,'mushroom',0.6,-14],[12,80,105,'red-phone-booth',0.45,-8],[85,80,115,'stone-seal-figurine',0.5,12],
+  [50,90,140,'butterfly',0.4,0],[43,12,75,'letter-a',0.4,-8],[50,11,75,'letter-o-1',0.5,6],[57,12,75,'letter-e',0.4,-6] ] },
 ];
 function Intro() {
  const root = useRef<HTMLDivElement>(null);
@@ -168,7 +167,7 @@ function PromptCutout({ index }: { index: number }) {
   const io = new IntersectionObserver(([entry]) => { if (entry?.isIntersecting) { setOpen(true); io.disconnect(); } }, { threshold: 1, rootMargin: '0px 0px -15% 0px' });
   io.observe(ref.current); return () => io.disconnect();
  }, [index]);
- const src = [artworks.poppy, artworks.butterfly, artworks.sage][index];
+ const src = [artworks['red-daisy'], artworks['butterfly'], artworks['orange-fruit-branch']][index];
  return <span ref={ref} aria-hidden="true" className="prompt-cutout" data-open={open}>{src && <img src={src} alt="" width={768} height={768} loading="lazy" draggable={false}/>}</span>;
 }
 const activities = ['Parties & nights out', 'Study sessions', 'Jogging', 'Climbing', 'Career fairs', 'Research & academic expos'];
