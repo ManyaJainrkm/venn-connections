@@ -55,9 +55,9 @@ const introSections: { line: ReactNode; tone: string; cuts: Cut[] }[] = [
   [72,36,70,'mushroom',0.25,8],[28,64,80,'purple-mushrooms',0.25,-10],[6,58,105,'gas-mask',0.7,-10],[94,57,100,'stone-seal-figurine',0.9,12],
   [20,88,135,'zeppelin',1.3,-6],[50,90,100,'orange-fruit-branch',0.8,6],[81,87,80,'red-phone-booth',1.1,-6] ] },
  { line: <>Three questions. <em>Your own words.</em></>, tone: 'calm', cuts: [
-  [14,21,150,'statue-halo',0.5,-5],[50,12,90,'anatomical-heart',0.5,6],[86,22,115,'butterfly',0.6,-12],[30,37,62,'letter-a',0.2,-8],
-  [70,63,66,'letter-o-1',0.2,8],[7,62,100,'moon',0.45,10],[93,64,100,'red-daisy',0.5,-10],[18,87,115,'saturn',0.4,6],
-  [50,90,115,'unicorn',0.4,0],[82,86,85,'letter-e',0.5,-6] ] },
+  [14,21,150,'closed-eyes',0.5,-5],[50,12,115,'orange-lily',0.5,6],[86,22,95,'ehret-butterfly',0.6,-12],[30,37,62,'letter-a',0.2,-8],
+  [70,63,66,'letter-o-1',0.2,8],[7,62,120,'turban-lily',0.45,10],[93,64,110,'martynia',0.5,-10],[18,87,130,'songbird-branch',0.4,6],
+  [50,90,135,'passion-flower',0.4,0],[82,86,85,'letter-e',0.5,-6] ] },
 ];
 function Intro() {
  const root = useRef<HTMLDivElement>(null);
