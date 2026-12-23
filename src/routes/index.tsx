@@ -3,8 +3,9 @@ import { getPeople, submitOnboarding, setConnection, type MatchPerson } from '..
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ArrowRight, Check, Mic, Square, ArrowLeft, BriefcaseBusiness, Smile, X, LockKeyhole, Plus } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, ArrowLeft, BriefcaseBusiness, Flag, ShieldCheck, Smile, X, LockKeyhole, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import collage from '@/assets/venn-collage.png';
@@ -18,9 +19,9 @@ import earthYellow from '@/assets/earth-watercolor-yellow.png';
 export const Route = createFileRoute('/')({
  head: () => ({ meta: [
   { title: 'Venn: Find your overlap' },
-  { name: 'description', content: 'Find students you click with, for work or for life. Three questions, your own words, a little common ground.' },
+  { name: 'description', content: 'Find students you click with, for work or for life. A few taps, no essays, a little common ground.' },
   { property: 'og:title', content: 'Venn: Find your overlap' },
-  { property: 'og:description', content: 'Student connections beyond the usual labels. Find your people, in your own words.' },
+  { property: 'og:description', content: 'Student connections beyond the usual labels. Find your people in about a minute.' },
   { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
  ] }), loader: async () => await getPeople(), component: Venn,
 });
@@ -33,7 +34,37 @@ const prompts = [
 // People, answers and match copy now live in the database (see src/db/seed.ts);
 // the route loader fetches them via the getPeople server function.
 type Person = MatchPerson;
-function compatibility(person: Person, value: number) { return person.work * (1 - value / 100) + person.personal * value / 100; }
+const vibeScales: [left: string, right: string][] = [
+ ['Night owl', 'Early bird'], ['Plan ahead', 'Go with the flow'], ['Small group', 'Big crowd'], ['Deep talks', 'Silly banter'], ['Cosy night in', 'Always out'],
+];
+const interestOptions = ['Coding', 'Film', 'Design', 'Music', 'Books', 'Startups', 'Hiking', 'Gaming', 'Cooking', 'Photography', 'Research', 'Art', 'Fitness', 'Theatre', 'Volunteering', 'Travel'];
+const maxInterests = 5;
+const shortPrompts = ['I could talk for an hour about…', 'Right now I’m working on…', 'Ask me about…', 'A green flag in a friend is…'];
+const promptLimit = 140;
+// Quick-profile details for the fictional people, keyed by name. Vibes run 0 (left label) to 100 (right label).
+type Profile = { vibes: number[]; interests: string[]; prompt: string; reply: string };
+const emptyProfile: Profile = { vibes: vibeScales.map(() => 50), interests: [], prompt: '', reply: '' };
+const profiles: Record<string, Profile> = {
+ 'Arjun Mehta': { vibes: [15, 35, 25, 40, 30], interests: ['Coding', 'Startups', 'Gaming', 'Music'], prompt: 'I could talk for an hour about…', reply: 'Mechanical keyboards. I have a spreadsheet.' },
+ 'Cleo Rivera': { vibes: [20, 80, 65, 60, 75], interests: ['Film', 'Theatre', 'Art', 'Cooking'], prompt: 'Ask me about…', reply: 'Which fictional characters would survive a shift at a busy café.' },
+ 'Maya Chen': { vibes: [60, 40, 35, 30, 50], interests: ['Design', 'Art', 'Photography', 'Volunteering'], prompt: 'Right now I’m working on…', reply: 'Food pantry signs that are useful first and pretty second.' },
+ 'Theo Brooks': { vibes: [40, 20, 20, 45, 25], interests: ['Research', 'Gaming', 'Fitness', 'Books'], prompt: 'A green flag in a friend is…', reply: 'Sticking with a hard problem past the first hour.' },
+ 'Imani Okafor': { vibes: [35, 60, 65, 25, 65], interests: ['Music', 'Research', 'Books', 'Volunteering'], prompt: 'Ask me about…', reply: 'The playlist I made for walking to class slightly late.' },
+ 'Leo Park': { vibes: [55, 55, 50, 70, 55], interests: ['Coding', 'Startups', 'Hiking', 'Design'], prompt: 'Right now I’m working on…', reply: 'Fixing something with too much tape.' },
+ 'Sofia Alvarez': { vibes: [30, 45, 30, 20, 35], interests: ['Books', 'Film', 'Travel', 'Cooking'], prompt: 'Ask me about…', reply: 'The book I’ll lend you whether you asked or not.' },
+ 'Noah Williams': { vibes: [90, 65, 45, 75, 70], interests: ['Hiking', 'Photography', 'Research', 'Volunteering'], prompt: 'A green flag in a friend is…', reply: 'Waiting twenty minutes for a bird with me.' },
+};
+function profileOf(person: Person) { return profiles[person.name] ?? emptyProfile; }
+function sharedInterests(person: Person, interests: string[]) { return profileOf(person).interests.filter(item => interests.includes(item)); }
+// 60% work/personal fit, 30% closeness on the vibe sliders, 10% shared interests (three is full marks).
+function compatibility(person: Person, blend: number, vibes: number[], interests: string[]) {
+ const fit = person.work * (1 - blend / 100) + person.personal * blend / 100;
+ const theirs = profileOf(person).vibes;
+ const closeness = 100 - theirs.reduce((sum, value, i) => sum + Math.abs(value - (vibes[i] ?? 50)), 0) / theirs.length;
+ return fit * .6 + closeness * .3 + Math.min(sharedInterests(person, interests).length, 3) / 3 * 10;
+}
+function looksLikeCollegeEmail(email: string) { return /^[^\s@]+@([a-z0-9-]+\.)+(edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/i.test(email.trim()); }
+function TrustBadges() { return <div className="trust-badges"><span><BadgeCheck/>Verified student</span><span><ShieldCheck/>Profile checked</span></div>; }
 function HighlightedAnswer({ text, phrase }: { text: string; phrase: string }) {
  const index = text.toLocaleLowerCase().indexOf(phrase.toLocaleLowerCase());
  if (index < 0) return <>{text}</>;
@@ -50,11 +81,11 @@ const introSections: { line: ReactNode; tone: string; cuts: Cut[] }[] = [
   [10,17,230,'statue-hibiscus',1.2,-8],[33,11,95,'anatomical-heart',0.6,8],[55,9,75,'lightning-bolt',0.9,12],[76,13,125,'butterfly',1.5,14],
   [92,31,200,'statue-halo',0.9,8],[6,49,105,'red-daisy',0.8,-12],[31,36,70,'letter-o-1',0.25,-10],[68,64,95,'black-sunglasses',0.3,-8],
   [94,71,110,'tongue',1.1,-8],[14,85,170,'telephone',0.7,-8],[40,89,85,'moon',1.4,-14],[63,88,165,'saturn',1,15],[86,91,90,'letter-a',1.2,10] ] },
- { line: <>Venn listens to <em>how you write</em> about yourself.</>, tone: 'cool', cuts: [
+ { line: <>Venn looks at <em>how you like to spend time.</em></>, tone: 'cool', cuts: [
   [12,19,230,'hand-laurel',0.9,-6],[38,11,110,'classical-marble-profile',1.2,10],[62,13,75,'letter-e',1.1,-8],[87,18,150,'unicorn',0.8,8],
   [72,36,70,'mushroom',0.25,8],[28,64,80,'purple-mushrooms',0.25,-10],[6,58,105,'gas-mask',0.7,-10],[94,57,100,'stone-seal-figurine',0.9,12],
   [20,88,135,'zeppelin',1.3,-6],[50,90,100,'orange-fruit-branch',0.8,6],[81,87,80,'red-phone-booth',1.1,-6] ] },
- { line: <>Three questions. <em>Your own words.</em></>, tone: 'calm', cuts: [
+ { line: <>A few taps. <em>No essays.</em></>, tone: 'calm', cuts: [
   [14,21,150,'closed-eyes',0.5,-5],[50,12,115,'orange-lily',0.5,6],[86,22,95,'ehret-butterfly',0.6,-12],[30,37,62,'letter-a',0.2,-8],
   [70,63,66,'letter-o-1',0.2,8],[7,62,120,'turban-lily',0.45,10],[93,64,110,'martynia',0.5,-10],[18,87,130,'songbird-branch',0.4,6],
   [50,90,135,'passion-flower',0.4,0],[82,86,85,'letter-e',0.5,-6] ] },
@@ -272,15 +303,23 @@ function ActivityScale({ name, index, value, onChange }: { name: string; index: 
 function Venn() {
  const people = Route.useLoaderData();
  const [screen, setScreen] = useState<'onboarding' | 'matches'>('onboarding');
- const [answers, setAnswers] = useState(['', '', '']);
- const [recording, setRecording] = useState<number | null>(null);
+ const [vibes, setVibes] = useState(emptyProfile.vibes);
+ const [interests, setInterests] = useState<string[]>([]);
+ const [promptIndex, setPromptIndex] = useState(0);
+ const [reply, setReply] = useState('');
+ const [email, setEmail] = useState('');
+ const [emailStatus, setEmailStatus] = useState<'idle' | 'ok' | 'bad'>('idle');
+ const [hidden, setHidden] = useState<number[]>([]);
  const [blend, setBlend] = useState(50);
  const [sent, setSent] = useState<number[]>([]);
  const [selected, setSelected] = useState<Person | null>(null);
  const [submissionId, setSubmissionId] = useState<number | null>(null);
  const [activityPreferences, setActivityPreferences] = useState<(number | null)[]>(activities.map(() => null));
- const ranked = useMemo(() => [...people].sort((a, b) => compatibility(b, blend) - compatibility(a, blend) || a.id - b.id), [people, blend]);
- const complete = answers.every(answer => answer.trim().length > 0);
+ const score = (person: Person) => Math.round(compatibility(person, blend, vibes, interests));
+ const ranked = useMemo(() => people.filter(person => !hidden.includes(person.id)).sort((a, b) => compatibility(b, blend, vibes, interests) - compatibility(a, blend, vibes, interests) || a.id - b.id), [people, blend, vibes, interests, hidden]);
+ const complete = interests.length > 0;
+ function toggleInterest(item: string) { setInterests(previous => previous.includes(item) ? previous.filter(other => other !== item) : previous.length < maxInterests ? [...previous, item] : previous); }
+ function checkEmail() { setEmailStatus(looksLikeCollegeEmail(email) ? 'ok' : 'bad'); }
  // Optimistic toggle: flip the UI immediately, persist in the background. A
  // failed write is logged, not surfaced — this is a connect request, not a payment.
  function toggleRequest(id: number) {
@@ -288,56 +327,82 @@ function Venn() {
   setSent(previous => nextActive ? [...previous, id] : previous.filter(item => item !== id));
   void setConnection({ data: { submissionId, personId: id, active: nextActive } }).catch(error => console.error('Failed to save connection request', error));
  }
- // Persist the onboarding answers, then reveal matches. If the save fails we
+ // Persist the quick profile (never the email), then reveal matches. If the save fails we
  // still show matches so the prototype keeps working offline.
  function submitAnswers() {
-  void submitOnboarding({ data: { answers, blend, activityPreferences } })
+  void submitOnboarding({ data: { blend, activityPreferences, vibes, interests, prompt: shortPrompts[promptIndex] ?? '', reply } })
    .then(result => setSubmissionId(result.submissionId))
    .catch(error => console.error('Failed to save onboarding', error));
   showMatches();
  }
- function showMatches() { setRecording(null); setScreen('matches'); window.scrollTo({ top: 0 }); }
+ function showMatches() { setScreen('matches'); window.scrollTo({ top: 0 }); }
  return <MotionConfig reducedMotion="user"><div className="venn-app">
   <header className="site-header"><div className="brand" aria-label="Venn"><img className="logo-mark" src={vennLogo} alt="" width={816} height={816} aria-hidden="true"/><span className="brand-word">venn</span></div><span className="header-note">A little common ground.</span></header>
   <main className={`main-content ${screen === 'onboarding' ? 'onboarding' : ''}`}>
    {screen === 'onboarding' ? <>
     <Intro/>
     <div id="questionnaire" className="questionnaire">
-    <div className="step-strip"><span className="current"><b className="step-number">1</b> Your words</span><i className="step-divider"/><span><b className="step-number">2</b> Your people</span></div>
-    <div className="intro"><p className="questionnaire-kicker">Not another introduction</p><h1 className="page-heading">A little more <em>you.</em><br/>A little less small talk.</h1><p className="intro-copy">Skip the labels. Tell us what’s on your mind. <br/>The interesting connections start between the lines.</p></div>
+    <div className="step-strip"><span className="current"><b className="step-number">1</b> Your vibe</span><i className="step-divider"/><span><b className="step-number">2</b> Your people</span></div>
+    <div className="intro"><p className="questionnaire-kicker">Not another introduction</p><h1 className="page-heading">A little more <em>you.</em><br/>A little less small talk.</h1><p className="intro-copy">Slide, tap, done. It takes about a minute. <br/>Writing is optional.</p></div>
     <form onSubmit={event => { event.preventDefault(); if (complete) submitAnswers(); }}>
-     {prompts.map((prompt, index) => <div className={`prompt-block prompt-accent-${index}`} key={prompt}>
-      {index > 0 && <EarthDivider index={index}/>}
-      <div className="prompt-label"><span className="prompt-number">0{index + 1}</span><label htmlFor={`answer-${index}`}>{prompt}</label><PromptCutout index={index}/></div>
-      <div className="answer-wrap"><Textarea id={`answer-${index}`} className="answer-box" placeholder={['I used to think…', 'Lately, I’ve been…', 'Don’t get me started on…'][index]} value={answers[index]} onChange={event => setAnswers(previous => previous.map((answer, i) => i === index ? event.target.value : answer))} aria-describedby={`helper-${index}`} required/><Button variant="microphone" type="button" aria-label={recording === index ? `Stop recording for question ${index + 1}` : `Record answer for question ${index + 1}`} aria-pressed={recording === index} title="Decorative microphone — no audio is captured" onClick={() => setRecording(recording === index ? null : index)}>{recording === index ? <Square className="size-3"/> : <Mic className="size-3.5"/>}</Button></div>
-      <div className="helper-row"><span id={`helper-${index}`}>a couple of sentences is plenty.</span>{recording === index && <span role="status">Recording… (demo only)</span>}</div>
-     </div>)}
+     <section className="quick-section" aria-labelledby="vibe-heading">
+      <div className="activity-section-heading"><h2 id="vibe-heading">What’s your <em>vibe?</em></h2><PromptCutout index={0}/></div>
+      {vibeScales.map(([left, right], index) => <div className="vibe-row" key={left}><div className="vibe-ends"><span>{left}</span><span>{right}</span></div><Slider className="connection-slider" min={0} max={100} step={1} value={[vibes[index] ?? 50]} thumbProps={{ 'aria-label': `${left} to ${right}` }} onValueChange={values => setVibes(previous => previous.map((item, i) => i === index ? values[0] ?? 50 : item))}/></div>)}
+     </section>
+     <EarthDivider index={1}/>
+     <section className="quick-section" aria-labelledby="interests-heading">
+      <div className="activity-section-heading"><h2 id="interests-heading">Pick what you’re <em>into.</em></h2><span aria-live="polite">{interests.length} of {maxInterests}</span></div>
+      <div className="chip-list">{interestOptions.map(item => { const on = interests.includes(item); return <Button key={item} type="button" variant="chip" aria-pressed={on} disabled={!on && interests.length >= maxInterests} onClick={() => toggleInterest(item)}>{item}</Button>; })}</div>
+     </section>
+     <EarthDivider index={2}/>
      <section className="activity-section" aria-labelledby="activities-heading">
       <div className="activity-section-heading"><h2 id="activities-heading">What are you <em>up for?</em></h2><span>Optional</span></div>
       <div className="activity-grid">{activities.map((name, index) => <ActivityScale key={name} name={name} index={index} value={activityPreferences[index] ?? null} onChange={value => setActivityPreferences(previous => previous.map((item, i) => i === index ? value : item))}/>)}</div>
      </section>
-     <div className="form-footer"><span className="small-note"><LockKeyhole className="size-3"/> Your words, not your résumé.</span><Button variant="venn" type="submit" disabled={!complete}>Find my people <ArrowRight/></Button></div>
+     <section className="quick-section" aria-labelledby="line-heading">
+      <div className="activity-section-heading"><h2 id="line-heading">One line, <em>if you like.</em></h2><span>Optional</span></div>
+      <div className="chip-list">{shortPrompts.map((prompt, index) => <Button key={prompt} type="button" variant="chip" aria-pressed={promptIndex === index} onClick={() => setPromptIndex(index)}>{prompt}</Button>)}</div>
+      <Textarea className="answer-box short-answer" rows={2} maxLength={promptLimit} aria-label={shortPrompts[promptIndex]} placeholder={shortPrompts[promptIndex]} value={reply} onChange={event => setReply(event.target.value)}/>
+      <div className="helper-row"><span>One sentence is plenty.</span><span>{reply.length}/{promptLimit}</span></div>
+     </section>
+     <section className="quick-section trust-panel" aria-labelledby="verify-heading">
+      <h2 id="verify-heading">Real students <em>only.</em></h2>
+      <p>The plan: a code lands in your college inbox in seconds, and you’re in. No approval queue. Automatic checks run as you join, and a person only steps in if something is flagged.</p>
+      <div className="verify-row"><Input inputMode="email" autoComplete="email" aria-label="College email" placeholder="you@college.edu" value={email} onChange={event => { setEmail(event.target.value); setEmailStatus('idle'); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); checkEmail(); } }}/><Button type="button" variant="connect" onClick={checkEmail}>Try it</Button></div>
+      <div className="helper-row"><span role="status">{emailStatus === 'ok' ? 'That’s a college address. At launch, your code would be on its way.' : emailStatus === 'bad' ? 'That doesn’t look like a college address (.edu, .edu.in, .ac.in, .ac.uk…).' : 'Preview only: no code is sent and your email isn’t saved.'}</span></div>
+     </section>
+     <div className="form-footer"><span className="small-note"><LockKeyhole className="size-3"/> {complete ? 'Looking good.' : 'Pick at least one interest to continue.'}</span><Button variant="venn" type="submit" disabled={!complete}>Find my people <ArrowRight/></Button></div>
     </form>
      <div className="mt-5 text-right"><Button variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={showMatches}>Explore the demo matches <ArrowRight className="size-3"/></Button></div>
      </div>
    </> : <>
-    <div className="step-strip"><Button variant="ghost" className="h-auto p-0 text-xs" onClick={() => setScreen('onboarding')}><ArrowLeft className="size-3"/> Your words</Button><i className="step-divider"/><span className="current"><b className="step-number">2</b> Your people</span></div>
+    <div className="step-strip"><Button variant="ghost" className="h-auto p-0 text-xs" onClick={() => setScreen('onboarding')}><ArrowLeft className="size-3"/> Your vibe</Button><i className="step-divider"/><span className="current"><b className="step-number">2</b> Your people</span></div>
     <div className="matches-intro relative"><div><div className="eyebrow">Good things overlap</div><h1 className="page-heading">Find your <em>people.</em></h1><p className="intro-copy">Different stories. A little something in common.</p></div><img className="collage" src={collage} alt="" width={1024} height={1024}/></div>
     <section className="slider-panel" aria-label="Connection preferences"><div className="slider-heading"><strong>What kind of connection?</strong><span className="blend-label">{100 - blend}% work · {blend}% personal</span></div><div className="slider-axis"><span className="axis-label"><BriefcaseBusiness className="size-4"/>Work</span><Slider className="connection-slider" min={0} max={100} step={1} value={[blend]} onValueChange={values => setBlend(values[0] ?? 50)} aria-label="Work to Personal connection"/><span className="axis-label axis-personal">Personal<Smile className="size-4"/></span></div><div className="slider-caption"><span>Study partners. Co-conspirators.</span><span>Same wavelength. Different majors.</span></div></section>
-    <div className="results-heading"><strong>8 people in your orbit</strong><span>{blend < 50 ? 'A little more work-minded' : blend > 50 ? 'A little more personal' : 'A bit of both'}</span></div>
+    <div className="results-heading"><strong>{ranked.length} people in your orbit</strong><span>{blend < 50 ? 'A little more work-minded' : blend > 50 ? 'A little more personal' : 'A bit of both'}</span></div>
     <div className="mb-3 text-right"><Link to="/connections" className="inline-flex items-center gap-1 text-xs text-muted-foreground">View connection requests <ArrowRight className="size-3"/></Link></div>
-    <div className="match-list">{ranked.map(person => <motion.article layout="position" transition={{ type: 'spring', stiffness: 380, damping: 34 }} key={person.id} className="match-card" tabIndex={0} role="button" aria-label={`View ${person.name}'s answers`} onClick={() => setSelected(person)} onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(person); } }}>
-     <div className="card-top"><span className={`avatar ${person.color}`}>{person.name.split(' ').map(part => part[0]).join('')}</span><div className="min-w-0"><h2 className="card-name">{person.name}</h2><div className="card-descriptor">{person.descriptor}</div></div><span className="score">{Math.round(compatibility(person, blend))}<small>%</small></span></div>
-     <div className="why-label">The common thread</div><p className="why-copy">{blend <= 50 ? person.whyWork : person.whyPersonal}</p><div className="card-bottom"><span className="component-scores">Work {person.work} / Personal {person.personal}</span><Button variant="connect" data-sent={sent.includes(person.id)} aria-pressed={sent.includes(person.id)} aria-label={`${sent.includes(person.id) ? 'Cancel request to' : 'Connect with'} ${person.name}`} onClick={event => { event.stopPropagation(); toggleRequest(person.id); }}>{sent.includes(person.id) ? <Check className="size-3"/> : <Plus className="size-3"/>}{sent.includes(person.id) ? 'Request sent' : 'Connect'}</Button></div>
+    <p className="preview-note"><ShieldCheck/> Preview: these are sample profiles, and the badges show checks planned for launch.</p>
+    <div className="match-list">{ranked.map(person => <motion.article layout="position" transition={{ type: 'spring', stiffness: 380, damping: 34 }} key={person.id} className="match-card" tabIndex={0} role="button" aria-label={`View ${person.name}'s profile`} onClick={() => setSelected(person)} onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(person); } }}>
+     <div className="card-top"><span className={`avatar ${person.color}`}>{person.name.split(' ').map(part => part[0]).join('')}</span><div className="min-w-0"><h2 className="card-name">{person.name}</h2><div className="card-descriptor">{person.descriptor}</div></div><span className="score">{score(person)}<small>%</small></span></div>
+     <TrustBadges/>
+     <div className="chip-list card-chips">{profileOf(person).interests.map(item => <span key={item} className="chip-button" data-shared={interests.includes(item)}>{item}</span>)}</div>
+     <div className="why-label">{profileOf(person).prompt}</div><p className="why-copy">{profileOf(person).reply}</p><div className="card-bottom"><span className="component-scores">Work {person.work} / Personal {person.personal}</span><Button variant="connect" data-sent={sent.includes(person.id)} aria-pressed={sent.includes(person.id)} aria-label={`${sent.includes(person.id) ? 'Cancel request to' : 'Connect with'} ${person.name}`} onClick={event => { event.stopPropagation(); toggleRequest(person.id); }}>{sent.includes(person.id) ? <Check className="size-3"/> : <Plus className="size-3"/>}{sent.includes(person.id) ? 'Request sent' : 'Connect'}</Button></div>
     </motion.article>)}</div>
    </>}
   </main>
   <footer className="page-footer"><span>Venn · A student connection experiment</span><span className="footer-script">People, not categories.</span></footer>
   <Dialog.Root open={selected !== null} onOpenChange={open => { if (!open) setSelected(null); }}><Dialog.Portal><Dialog.Overlay className="detail-overlay"/><Dialog.Content className="detail-panel"><Dialog.Close asChild><Button variant="ghost" size="icon" className="detail-close" aria-label="Close match details"><X/></Button></Dialog.Close>{selected && <>
-   <div className="eyebrow">In their own words</div><Dialog.Title className="detail-title">{selected.name}</Dialog.Title><Dialog.Description className="card-descriptor">{selected.descriptor}</Dialog.Description>
-   <div className="detail-scores"><span className="score">{Math.round(compatibility(selected, blend))}<small>% overlap</small></span><span className="component-scores">Work {selected.work} / Personal {selected.personal}</span></div>
-   {selected.answers.map((answer, index) => <section key={index} className="detail-answer"><div className="prompt-number">0{index + 1}</div><h3 className="detail-question">{prompts[index]}</h3><p><HighlightedAnswer text={answer} phrase={selected.highlights[index] ?? ''}/></p></section>)}
+   <div className="detail-hero"><span className={`avatar ${selected.color}`}>{selected.name.split(' ').map(part => part[0]).join('')}</span><TrustBadges/></div><Dialog.Title className="detail-title">{selected.name}</Dialog.Title><Dialog.Description className="card-descriptor">{selected.descriptor}</Dialog.Description>
+   <div className="detail-scores"><span className="score">{score(selected)}<small>% overlap</small></span><span className="component-scores">Work {selected.work} / Personal {selected.personal}</span></div>
+   <section className="detail-answer"><h3 className="detail-question">{profileOf(selected).prompt}</h3><p>{profileOf(selected).reply}</p></section>
+   <section className="detail-answer"><h3 className="detail-question">Your vibes, side by side</h3>
+    {vibeScales.map(([left, right], index) => { const theirs = profileOf(selected).vibes[index] ?? 50; const yours = vibes[index] ?? 50; return <div className="vibe-row" key={left}><div className="vibe-ends"><span>{left}</span><span>{right}</span></div><div className="vibe-compare" role="img" aria-label={`${left} 0, ${right} 100. You ${yours}, ${selected.name} ${theirs}`}><i style={{ left: `${Math.min(theirs, yours)}%`, width: `${Math.abs(theirs - yours)}%` }}/><b data-you style={{ left: `${yours}%` }}/><b style={{ left: `${theirs}%` }}/></div></div>; })}
+    <div className="vibe-key"><span><b data-you/>You</span><span><b/>{selected.name.split(' ')[0]}</span></div>
+   </section>
+   <section className="detail-answer"><h3 className="detail-question">Into</h3><div className="chip-list">{profileOf(selected).interests.map(item => <span key={item} className="chip-button" data-shared={interests.includes(item)}>{item}</span>)}</div>{sharedInterests(selected, interests).length > 0 && <p>You both picked {sharedInterests(selected, interests).join(', ')}.</p>}</section>
+   <details className="detail-answer"><summary>Read more from {selected.name.split(' ')[0]}</summary>{selected.answers.map((answer, index) => <div key={index} className="detail-more"><h3 className="detail-question">{prompts[index]}</h3><p><HighlightedAnswer text={answer} phrase={selected.highlights[index] ?? ''}/></p></div>)}</details>
    <Button className="w-full" variant="venn" aria-pressed={sent.includes(selected.id)} onClick={() => toggleRequest(selected.id)}>{sent.includes(selected.id) ? <><Check/>Request sent</> : <>Connect with {selected.name.split(' ')[0]}<ArrowRight/></>}</Button>
+   <Button className="mt-3 w-full" variant="ghost" onClick={() => { setHidden(previous => [...previous, selected.id]); setSelected(null); }}><Flag/>Hide this profile</Button>
   </>}</Dialog.Content></Dialog.Portal></Dialog.Root>
  </div></MotionConfig>;
 }

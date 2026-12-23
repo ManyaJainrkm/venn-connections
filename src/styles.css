@@ -68,9 +68,6 @@
 .answer-box { background: var(--card); min-height: 108px; border-radius: 4px; padding: 16px 60px 16px 18px; font-size: 13px; line-height: 1.7; box-shadow: var(--paper-shadow); resize: vertical; }
 .answer-box::placeholder { color: var(--muted-foreground); opacity: .65; }
 .helper-row { display: flex; justify-content: space-between; margin-top: 8px; padding-left: 1px; font-size: 11px; color: var(--muted-foreground); }
-.microphone-button { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 100%; background: var(--card); color: var(--muted-foreground); position: absolute; right: 13px; bottom: 13px; padding: 0; }
-.microphone-button:hover { background: var(--muted); }
-.microphone-button[aria-pressed=true] { color: var(--destructive); border-color: var(--destructive); animation: recording 1.5s infinite; }
 @keyframes recording { 50% { box-shadow: 0 0 0 5px color-mix(in oklch, var(--destructive) 12%, transparent); } }
 .form-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; border-top: 1px solid var(--border); padding-top: 23px; gap: 16px; }
 .small-note { color: var(--muted-foreground); font-size: 11px; display: flex; gap: 7px; align-items: center; }
@@ -250,3 +247,35 @@ mark { background: var(--highlight); color: inherit; padding: 1px 2px; border-ra
 .activity-clear { position: absolute; right: 0; bottom: 0; height: 20px; padding: 0; font-size: 10px; color: var(--muted-foreground); }
 @media(max-width:760px) { .activity-grid { grid-template-columns: minmax(0,1fr); row-gap: 20px; } .activity-section-heading h2 { font-size: 32px; } .activity-section { margin-top: 44px; } }
 @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Quick profile */
+.quick-section { padding: 26px 0 30px; }
+.quick-section h2 { font-family: var(--font-serif); font-size: 30px; font-weight: 400; margin: 0; }
+.quick-section h2 em { color: var(--primary); }
+.vibe-row { margin-top: 18px; }
+.vibe-ends { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.chip-button { height: auto; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); padding: 8px 14px; font-size: 13px; font-weight: 400; white-space: normal; }
+button.chip-button:hover { border-color: var(--primary); }
+.chip-button[aria-pressed=true], .chip-button[data-shared=true] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.card-chips { margin: 14px 0 0; gap: 6px; }
+.card-chips .chip-button { padding: 4px 10px; font-size: 11px; }
+.answer-box.short-answer { min-height: 74px; }
+.trust-panel { border: 1px solid var(--border); border-radius: 5px; background: var(--card); padding: 24px; margin-top: 10px; }
+.trust-panel p { font-size: 13px; line-height: 1.7; margin: 10px 0 16px; }
+.verify-row { display: flex; gap: 10px; align-items: center; }
+.trust-badges { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 16px; font-size: 11px; color: var(--primary); }
+.trust-badges span, .preview-note { display: inline-flex; align-items: center; gap: 5px; }
+.trust-badges svg, .preview-note svg { width: 14px; height: 14px; flex: none; }
+.preview-note { font-size: 12px; color: var(--muted-foreground); margin: 0 0 14px; }
+.detail-hero { display: flex; align-items: center; gap: 16px; }
+.detail-hero .trust-badges { margin-top: 0; }
+.vibe-compare { position: relative; height: 4px; margin: 10px 7px 6px; border-radius: 4px; background: var(--muted); }
+.vibe-compare i { position: absolute; top: 0; height: 100%; background: color-mix(in oklch,var(--primary) 40%,transparent); }
+.vibe-compare b, .vibe-key b { width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 2px solid var(--primary); }
+.vibe-compare b { position: absolute; top: -5px; margin-left: -7px; }
+.vibe-compare b[data-you], .vibe-key b[data-you] { background: var(--card); }
+.vibe-key { display: flex; gap: 18px; margin-top: 18px; font-size: 12px; }
+.vibe-key span { display: flex; align-items: center; gap: 6px; }
+.detail-answer summary { cursor: pointer; font-size: 13px; color: var(--primary); }
+.detail-more { margin-top: 22px; }

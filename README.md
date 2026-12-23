@@ -2,7 +2,7 @@
 
 **Live site:** https://manyajainrkm-venn-connections.manyajainrkm.workers.dev/
 
-What Venn is. Most apps match people by category: your major, your job title, your hometown. Venn matches on how you actually write about yourself. You answer three open questions in your own words, and the system compares the texture of your answers to everyone else's. The result is one list of people, and one slider that decides what kind of connection you're looking for. Slide it left and you get people to study or build with. Slide it right and you get people who share your sense of humor. The list re-sorts live as you drag. It's for students whose schedules don't leave room for meeting people by chance.
+What Venn is. Most apps match people by category: your major, your job title, your hometown. Venn matches on how you like to spend your time. You move a few sliders, pick up to five interests and, if you like, add one short line. It takes about a minute. The result is one list of people, and one slider that decides what kind of connection you're looking for. Slide it left and you get people to study or build with. Slide it right and you get people who share your sense of humor. The list re-sorts live as you drag. It's for students whose schedules don't leave room for meeting people by chance.
 
 Build a single-page React prototype. Frontend only, no backend, no auth, no API calls. All data hardcoded in the file.
 
@@ -10,11 +10,11 @@ The slider is the centerpiece. Horizontal, labeled Work on the left and Personal
 
 Three screens in one flow:
 
-Onboarding. Three prompts, each a textarea with a decorative microphone button that shows a recording state. Helper text under each box: "a couple of sentences is plenty." The prompts: What's something you've changed your mind about? What are you working on right now, and what part of it is annoying you? What could you talk about for an hour with zero preparation?
+Onboarding. Five two-ended vibe sliders, a pick of up to five interests, optional activity scales, and one optional line of up to 140 characters. A college email box previews the planned instant verification: it only checks the address format, sends no code and saves no email.
 
 Matches. Slider pinned at top. Below it, eight match cards showing a name, a one-line descriptor, the blended score as a percentage, and both component scores small as "Work 82 / Personal 41". Each card has a short "why you matched" line that changes depending on which side of the slider dominates. A Connect button that toggles to "Request sent."
 
-Match detail. Clicking a card opens a panel with that person's three answers, with the phrases that drove the match subtly highlighted.
+Match detail. Clicking a card opens a profile with trust badges, your vibes side by side, shared interests, their one-liner, and longer answers for anyone who wants them. The score is 60% work/personal fit, 30% vibe closeness and 10% shared interests. The badges are a preview: no verification or review runs yet.
 
 Mock data. Eight fictional people with specific, realistic answers that sound like genuinely different individuals, varied in voice and length. Give each distinctly different work and personal scores so the re-ranking is obvious. At least two should rank very high on one axis and low on the other.
 
@@ -62,7 +62,7 @@ separate server. Data is persisted in SQLite via **Drizzle ORM** and the
   `submission_answers`, `connection_requests`).
 - **Server functions** — `src/api/venn.ts`:
   - `getPeople` — reads every person + their answers (called by the route loader).
-  - `submitOnboarding` — saves a visitor's three answers, blend, and activity picks.
+  - `submitOnboarding` — saves a visitor's vibes, interests, optional line, blend, and activity picks.
   - `setConnection` — records/toggles a "Connect" request.
 - **Seed data** — `src/db/seed.ts` loads the eight starter people.
 

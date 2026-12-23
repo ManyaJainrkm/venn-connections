@@ -69,45 +69,53 @@ function clampBlend(value: unknown): number {
   return Math.max(0, Math.min(100, Math.round(n)));
 }
 
-// Persist a visitor's onboarding: their three answers, the blend they landed on,
-// and optional activity preferences. Returns the new submission id so the client
-// can attach later connection requests to it.
+type OnboardingInput = {
+  blend: number;
+  activityPreferences: (number | null)[];
+  vibes: number[];
+  interests: string[];
+  prompt: string;
+  reply: string;
+};
+
+// Persist a visitor's quick profile. Everything tapped is stored as one JSON object
+// in activity_preferences; the optional one-liner goes to submission_answers.
 export const submitOnboarding = createServerFn({ method: "POST" })
-  .validator((input: { answers: string[]; blend: number; activityPreferences: (number | null)[] }) => {
-    if (!input || !Array.isArray(input.answers)) {
-      throw new Error("answers are required");
-    }
-    const answers = input.answers.slice(0, 3).map((a) => String(a ?? "").trim());
-    if (answers.length < 3 || answers.some((a) => a.length === 0)) {
-      throw new Error("all three answers are required");
+  .validator((input: OnboardingInput) => {
+    if (!input || !Array.isArray(input.interests) || input.interests.length === 0) {
+      throw new Error("at least one interest is required");
     }
     return {
-      answers,
       blend: clampBlend(input.blend),
-      activityPreferences: Array.isArray(input.activityPreferences)
-        ? input.activityPreferences.slice(0, 20)
-        : [],
+      reply: String(input.reply ?? "")
+        .trim()
+        .slice(0, 140),
+      profile: {
+        activities: Array.isArray(input.activityPreferences)
+          ? input.activityPreferences
+              .slice(0, 20)
+              .map((level) => (typeof level === "number" ? level : null))
+          : [],
+        vibes: Array.isArray(input.vibes) ? input.vibes.slice(0, 5).map(clampBlend) : [],
+        interests: input.interests.slice(0, 5).map((item) => String(item).slice(0, 40)),
+        prompt: String(input.prompt ?? "").slice(0, 80),
+      },
     };
   })
   .handler(async ({ data }): Promise<{ submissionId: number }> => {
     const db = await getDb();
     const [submission] = await db
       .insert(submissions)
-      .values({
-        blend: data.blend,
-        activityPreferences: JSON.stringify(data.activityPreferences),
-      })
+      .values({ blend: data.blend, activityPreferences: JSON.stringify(data.profile) })
       .returning({ id: submissions.id });
 
     if (!submission) throw new Error("failed to create submission");
 
-    await db.insert(submissionAnswers).values(
-      data.answers.map((body, promptIndex) => ({
-        submissionId: submission.id,
-        promptIndex,
-        body,
-      })),
-    );
+    if (data.reply) {
+      await db
+        .insert(submissionAnswers)
+        .values({ submissionId: submission.id, promptIndex: 0, body: data.reply });
+    }
 
     return { submissionId: submission.id };
   });
