@@ -26,7 +26,7 @@ function Connections() {
   <header className="site-header"><div className="brand" aria-label="Venn"><img className="logo-mark" src={vennLogo} alt="" width={816} height={816} aria-hidden="true"/><span className="brand-word">venn</span></div><span className="header-note">A little common ground.</span></header>
   <main className="main-content">
    <div className="step-strip"><Link to="/" className="inline-flex items-center gap-1 text-xs"><ArrowLeft className="size-3"/> Back to Venn</Link><i className="step-divider"/><span className="current">Connection requests</span></div>
-   <div className="matches-intro"><div><div className="eyebrow">Who reached out</div><h1 className="page-heading">Connection <em>requests.</em></h1><p className="intro-copy">{requests.length === 0 ? 'No requests yet — send one from the matches screen.' : `${requests.length} request${requests.length === 1 ? '' : 's'} so far.`}</p></div></div>
+   <div className="matches-intro"><div><div className="eyebrow">Who reached out</div><h1 className="page-heading">Connection <em>requests.</em></h1><p className="intro-copy">{requests.length === 0 ? 'No requests yet. Send one from the matches screen.' : `${requests.length} request${requests.length === 1 ? '' : 's'} so far.`}</p></div></div>
    {requests.length > 0 && <div className="results-heading"><strong>{requests.length} in the log</strong><span>Newest first</span></div>}
    <div className="match-list">{requests.map(request => <article key={request.id} className="match-card">
     <div className="card-top"><span className="avatar">{initials(request.personName)}</span><div className="min-w-0"><h2 className="card-name">{request.personName}</h2><div className="card-descriptor">{request.personDescriptor}</div></div></div>

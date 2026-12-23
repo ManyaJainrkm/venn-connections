@@ -10,11 +10,11 @@ The slider is the centerpiece. Horizontal, labeled Work on the left and Personal
 
 Three screens in one flow:
 
-Onboarding. Five two-ended vibe sliders, a pick of up to five interests, optional activity scales, and one optional line of up to 140 characters. A college email box previews the planned instant verification: it only checks the address format, sends no code and saves no email.
+Onboarding. Five two-ended vibe sliders, a pick of up to five interests, optional activity scales, and one optional line of up to 140 characters. Students then confirm a college email (.edu, .edu.in, .ac.in, .ac.uk and similar) with a 6-digit code before their profile is saved.
 
 Matches. Slider pinned at top. Below it, eight match cards showing a name, a one-line descriptor, the blended score as a percentage, and both component scores small as "Work 82 / Personal 41". Each card has a short "why you matched" line that changes depending on which side of the slider dominates. A Connect button that toggles to "Request sent."
 
-Match detail. Clicking a card opens a profile with trust badges, your vibes side by side, shared interests, their one-liner, and longer answers for anyone who wants them. The score is 60% work/personal fit, 30% vibe closeness and 10% shared interests. The badges are a preview: no verification or review runs yet.
+Match detail. Clicking a card opens a profile with trust badges, your vibes side by side, shared interests, their one-liner, and longer answers for anyone who wants them. The score is 60% work/personal fit, 30% vibe closeness and 10% shared interests. The people are samples, so their badges are a preview.
 
 Mock data. Eight fictional people with specific, realistic answers that sound like genuinely different individuals, varied in voice and length. Give each distinctly different work and personal scores so the re-ranking is obvious. At least two should rank very high on one axis and low on the other.
 
@@ -64,6 +64,10 @@ separate server. Data is persisted in SQLite via **Drizzle ORM** and the
   - `getPeople` — reads every person + their answers (called by the route loader).
   - `submitOnboarding` — saves a visitor's vibes, interests, optional line, blend, and activity picks.
   - `setConnection` — records/toggles a "Connect" request.
+- **Email verification** — `src/api/auth.ts` and `src/auth/`. Codes last 10 minutes, work
+  once and lock after five wrong tries. Codes and session tokens are stored only as hashes.
+  It is off until the secrets in [DEPLOY.md](DEPLOY.md) Part 3 are set; `npm run dev`
+  prints codes in the terminal instead of emailing them.
 - **Seed data** — `src/db/seed.ts` loads the eight starter people.
 
 Useful scripts:

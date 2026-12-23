@@ -18,11 +18,13 @@ async function readWorkerEnv(): Promise<Record<string, string | undefined>> {
   }
 }
 
+export async function readSecret(name: string): Promise<string | undefined> {
+  return process.env[name] ?? (await readWorkerEnv())[name];
+}
+
 async function createDb(): Promise<Db> {
-  const workerEnv = await readWorkerEnv();
-  const url =
-    process.env["TURSO_DATABASE_URL"] ?? workerEnv["TURSO_DATABASE_URL"] ?? "file:./.data/venn.db";
-  const authToken = process.env["TURSO_AUTH_TOKEN"] ?? workerEnv["TURSO_AUTH_TOKEN"];
+  const url = (await readSecret("TURSO_DATABASE_URL")) ?? "file:./.data/venn.db";
+  const authToken = await readSecret("TURSO_AUTH_TOKEN");
 
   const { createClient } = url.startsWith("file:")
     ? await import("@libsql/client")

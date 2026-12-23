@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // The eight (fictional, for now) people a visitor can match with. Scores are the
 // two axes the Work/Personal slider blends between.
@@ -63,6 +63,40 @@ export const connectionRequests = sqliteTable("connection_requests", {
   createdAt: text("created_at")
     .notNull()
     .default(sql`(current_timestamp)`),
+});
+
+// Sign-in codes we have emailed. Rows are kept for a day so the send limits can count them.
+export const emailCodes = sqliteTable(
+  "email_codes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    email: text("email").notNull(),
+    codeHash: text("code_hash").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    used: integer("used", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [index("email_codes_email_idx").on(table.email)],
+);
+
+// People who proved they own a college inbox, and the profile they filled in.
+export const students = sqliteTable("students", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  email: text("email").notNull().unique(),
+  submissionId: integer("submission_id").references(() => submissions.id, {
+    onDelete: "set null",
+  }),
+  verifiedAt: integer("verified_at").notNull(),
+});
+
+export const studentSessions = sqliteTable("student_sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  studentId: integer("student_id")
+    .notNull()
+    .references(() => students.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at").notNull(),
 });
 
 export type PersonRow = typeof people.$inferSelect;

@@ -65,6 +65,37 @@ Two free services do the work:
 
 ---
 
+## Part 3 — College email codes (about 10 minutes)
+
+Until this part is done, the site stays an open demo. Verification switches on by
+itself once the tables and both secrets are in place.
+
+1. **Turso:** open the SQL console, paste all of
+   [`deploy/turso-email-verification.sql`](deploy/turso-email-verification.sql) and run it.
+   It only adds new tables.
+2. **Brevo account:** sign up free at <https://www.brevo.com>. The free plan sends 300 emails a day.
+3. **Sender:** open <https://app.brevo.com/senders/list>, add the address codes should come
+   from, and confirm it with the email Brevo sends you.
+4. **API key:** open <https://app.brevo.com/settings/keys/api>, click **Generate a new API key**
+   and copy it. It is shown only once.
+5. **IP blocking:** open <https://app.brevo.com/security/authorised_ips> and make sure
+   **Block unknown IP addresses** is off. Cloudflare sends from many addresses.
+6. **Cloudflare:** open the Worker → **Settings → Variables and Secrets** and add two entries
+   of type **Secret**, then deploy:
+
+   | Name            | Value                            |
+   | --------------- | -------------------------------- |
+   | `BREVO_API_KEY` | the key from step 4              |
+   | `EMAIL_FROM`    | the sender address from step 3   |
+
+7. Reload the site. The "Real students only" box now asks for a college email. Try your own.
+
+> With a free address such as Gmail as the sender, Brevo swaps in its own sending address,
+> and codes are more likely to land in spam. Before a real launch, buy a domain, authenticate
+> it in Brevo and change `EMAIL_FROM` to an address on it. No code changes are needed.
+
+---
+
 ## After that
 
 - **Every `git push` to `main` redeploys automatically.** Nothing else to do.

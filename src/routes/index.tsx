@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
+import { confirmCode, getAuthStatus, sendCode, signOut, type AuthStatus } from '../api/auth';
 import { getPeople, submitOnboarding, setConnection, type MatchPerson } from '../api/venn';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, BadgeCheck, Check, ArrowLeft, BriefcaseBusiness, Flag, ShieldCheck, Smile, X, LockKeyhole, Plus } from 'lucide-react';
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/')({
   { property: 'og:title', content: 'Venn: Find your overlap' },
   { property: 'og:description', content: 'Student connections beyond the usual labels. Find your people in about a minute.' },
   { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
- ] }), loader: async () => await getPeople(), component: Venn,
+ ] }), loader: async () => { const [people, auth] = await Promise.all([getPeople(), getAuthStatus()]); return { people, auth }; }, component: Venn,
 });
 
 const prompts = [
@@ -63,7 +64,6 @@ function compatibility(person: Person, blend: number, vibes: number[], interests
  const closeness = 100 - theirs.reduce((sum, value, i) => sum + Math.abs(value - (vibes[i] ?? 50)), 0) / theirs.length;
  return fit * .6 + closeness * .3 + Math.min(sharedInterests(person, interests).length, 3) / 3 * 10;
 }
-function looksLikeCollegeEmail(email: string) { return /^[^\s@]+@([a-z0-9-]+\.)+(edu|edu\.[a-z]{2}|ac\.[a-z]{2})$/i.test(email.trim()); }
 function TrustBadges() { return <div className="trust-badges"><span><BadgeCheck/>Verified student</span><span><ShieldCheck/>Profile checked</span></div>; }
 function HighlightedAnswer({ text, phrase }: { text: string; phrase: string }) {
  const index = text.toLocaleLowerCase().indexOf(phrase.toLocaleLowerCase());
@@ -300,15 +300,63 @@ function ActivityScale({ name, index, value, onChange }: { name: string; index: 
   {value !== null && <Button variant="link" type="button" className="activity-clear" onClick={() => { showPreview(null); onChange(null); }} aria-label={`Clear ${name}`}>Clear</Button>}
  </div>;
 }
+const sendProblems = {
+ 'not-college': 'Use your college address, like you@college.edu or you@college.ac.in.',
+ wait: 'We just sent a code. Give it a minute before asking for another.',
+ 'too-many': 'That’s a lot of codes. Try again in an hour.',
+ 'daily-limit': 'We’ve sent all of today’s codes. Please try again tomorrow.',
+ 'send-failed': 'We couldn’t send the email. Please try again.',
+ off: 'Email verification isn’t available right now.',
+};
+const codeProblems = { wrong: 'That code doesn’t match. Check it and try again.', expired: 'That code no longer works. Ask for a new one.' };
+function VerifyPanel({ auth, onChange }: { auth: AuthStatus; onChange: () => Promise<void> }) {
+ const [email, setEmail] = useState('');
+ const [code, setCode] = useState('');
+ const [step, setStep] = useState<'email' | 'code'>('email');
+ const [wait, setWait] = useState(0);
+ const [busy, setBusy] = useState(false);
+ const [message, setMessage] = useState('');
+ useEffect(() => { if (wait <= 0) return; const timer = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(timer); }, [wait]);
+ async function run(action: () => Promise<void>) {
+  if (busy) return;
+  setBusy(true); setMessage('');
+  try { await action(); } catch (error) { console.error('Email verification failed', error); setMessage('Something went wrong. Please try again.'); }
+  setBusy(false);
+ }
+ const send = () => run(async () => {
+  const result = await sendCode({ data: { email } });
+  if (result !== 'sent' && result !== 'wait') { setMessage(sendProblems[result]); return; }
+  setStep('code'); setCode(''); setWait(60);
+  setMessage(result === 'wait' ? sendProblems.wait : '');
+ });
+ const confirm = () => run(async () => {
+  const result = await confirmCode({ data: { email, code } });
+  if (!result.ok) { setMessage(codeProblems[result.reason]); return; }
+  await onChange(); setStep('email'); setCode('');
+ });
+ const onEnter = (action: () => void) => (event: KeyboardEvent) => { if (event.key === 'Enter') { event.preventDefault(); action(); } };
+ return <section id="verify" className="quick-section trust-panel" aria-labelledby="verify-heading">
+  <h2 id="verify-heading">Real students <em>only.</em></h2>
+  {!auth.enabled ? <p>Soon you’ll confirm your college email with a quick code. It isn’t switched on yet, so feel free to look around.</p>
+  : auth.email ? <><p className="verified-line"><BadgeCheck/>You’re verified as {auth.email}</p><Button type="button" variant="link" className="h-auto p-0 text-xs" disabled={busy} onClick={() => run(async () => { await signOut(); await onChange(); })}>Sign out or use another email</Button></>
+  : step === 'email' ? <><p>Enter your college email and we’ll send you a 6-digit code. There’s no approval queue.</p>
+   <div className="verify-row"><Input type="text" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} aria-label="College email" placeholder="you@college.edu" value={email} onChange={event => setEmail(event.target.value)} onKeyDown={onEnter(send)}/><Button type="button" variant="connect" disabled={busy || !email.trim()} onClick={send}>{busy ? 'Sending…' : 'Send code'}</Button></div></>
+  : <><p>We sent a code to <strong>{email.trim()}</strong>. It usually arrives in seconds. If you don’t see it, check spam.</p>
+   <div className="verify-row"><Input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="code-input" aria-label="6-digit code" placeholder="000000" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} onKeyDown={onEnter(confirm)}/><Button type="button" variant="connect" disabled={busy || code.length !== 6} onClick={confirm}>{busy ? 'Checking…' : 'Confirm'}</Button></div>
+   <div className="verify-links"><Button type="button" variant="link" className="h-auto p-0 text-xs" disabled={busy || wait > 0} onClick={send}>{wait > 0 ? `Send again in ${wait}s` : 'Send again'}</Button><Button type="button" variant="link" className="h-auto p-0 text-xs" disabled={busy} onClick={() => { setStep('email'); setMessage(''); }}>Change email</Button></div></>}
+  <div className="helper-row"><span role="status">{message || (auth.enabled && !auth.email ? 'We save your email to prove you’re a student. It never shows on your profile.' : '')}</span></div>
+ </section>;
+}
 function Venn() {
- const people = Route.useLoaderData();
+ const { people, auth } = Route.useLoaderData();
+ const router = useRouter();
+ const [saving, setSaving] = useState(false);
+ const [saveProblem, setSaveProblem] = useState('');
  const [screen, setScreen] = useState<'onboarding' | 'matches'>('onboarding');
  const [vibes, setVibes] = useState(emptyProfile.vibes);
  const [interests, setInterests] = useState<string[]>([]);
  const [promptIndex, setPromptIndex] = useState(0);
  const [reply, setReply] = useState('');
- const [email, setEmail] = useState('');
- const [emailStatus, setEmailStatus] = useState<'idle' | 'ok' | 'bad'>('idle');
  const [hidden, setHidden] = useState<number[]>([]);
  const [blend, setBlend] = useState(50);
  const [sent, setSent] = useState<number[]>([]);
@@ -317,23 +365,36 @@ function Venn() {
  const [activityPreferences, setActivityPreferences] = useState<(number | null)[]>(activities.map(() => null));
  const score = (person: Person) => Math.round(compatibility(person, blend, vibes, interests));
  const ranked = useMemo(() => people.filter(person => !hidden.includes(person.id)).sort((a, b) => compatibility(b, blend, vibes, interests) - compatibility(a, blend, vibes, interests) || a.id - b.id), [people, blend, vibes, interests, hidden]);
- const complete = interests.length > 0;
+ const verified = !auth.enabled || auth.email !== null;
+ const complete = interests.length > 0 && verified;
  function toggleInterest(item: string) { setInterests(previous => previous.includes(item) ? previous.filter(other => other !== item) : previous.length < maxInterests ? [...previous, item] : previous); }
- function checkEmail() { setEmailStatus(looksLikeCollegeEmail(email) ? 'ok' : 'bad'); }
  // Optimistic toggle: flip the UI immediately, persist in the background. A
  // failed write is logged, not surfaced — this is a connect request, not a payment.
  function toggleRequest(id: number) {
+  if (auth.enabled && !auth.hasProfile) {
+   setSelected(null); setScreen('onboarding');
+   setSaveProblem('Finish your profile and verify your college email to connect with people.');
+   requestAnimationFrame(() => document.getElementById(auth.email ? 'questionnaire' : 'verify')?.scrollIntoView({ block: auth.email ? 'start' : 'center' }));
+   return;
+  }
   const nextActive = !sent.includes(id);
   setSent(previous => nextActive ? [...previous, id] : previous.filter(item => item !== id));
   void setConnection({ data: { submissionId, personId: id, active: nextActive } }).catch(error => console.error('Failed to save connection request', error));
  }
- // Persist the quick profile (never the email), then reveal matches. If the save fails we
- // still show matches so the prototype keeps working offline.
- function submitAnswers() {
-  void submitOnboarding({ data: { blend, activityPreferences, vibes, interests, prompt: shortPrompts[promptIndex] ?? '', reply } })
-   .then(result => setSubmissionId(result.submissionId))
-   .catch(error => console.error('Failed to save onboarding', error));
-  showMatches();
+ // Save the quick profile, then reveal matches. While verification is off this is an
+ // open demo, so a failed save still shows them.
+ async function submitAnswers() {
+  setSaving(true); setSaveProblem('');
+  try {
+   const result = await submitOnboarding({ data: { blend, activityPreferences, vibes, interests, prompt: shortPrompts[promptIndex] ?? '', reply } });
+   setSubmissionId(result.submissionId);
+   if (auth.enabled) await router.invalidate();
+   showMatches();
+  } catch (error) {
+   console.error('Failed to save onboarding', error);
+   if (auth.enabled) { setSaveProblem('We couldn’t save your profile. Please try again.'); await router.invalidate(); } else showMatches();
+  }
+  setSaving(false);
  }
  function showMatches() { setScreen('matches'); window.scrollTo({ top: 0 }); }
  return <MotionConfig reducedMotion="user"><div className="venn-app">
@@ -344,7 +405,7 @@ function Venn() {
     <div id="questionnaire" className="questionnaire">
     <div className="step-strip"><span className="current"><b className="step-number">1</b> Your vibe</span><i className="step-divider"/><span><b className="step-number">2</b> Your people</span></div>
     <div className="intro"><p className="questionnaire-kicker">Not another introduction</p><h1 className="page-heading">A little more <em>you.</em><br/>A little less small talk.</h1><p className="intro-copy">Slide, tap, done. It takes about a minute. <br/>Writing is optional.</p></div>
-    <form onSubmit={event => { event.preventDefault(); if (complete) submitAnswers(); }}>
+    <form onSubmit={event => { event.preventDefault(); if (complete && !saving) void submitAnswers(); }}>
      <section className="quick-section" aria-labelledby="vibe-heading">
       <div className="activity-section-heading"><h2 id="vibe-heading">What’s your <em>vibe?</em></h2><PromptCutout index={0}/></div>
       {vibeScales.map(([left, right], index) => <div className="vibe-row" key={left}><div className="vibe-ends"><span>{left}</span><span>{right}</span></div><Slider className="connection-slider" min={0} max={100} step={1} value={[vibes[index] ?? 50]} thumbProps={{ 'aria-label': `${left} to ${right}` }} onValueChange={values => setVibes(previous => previous.map((item, i) => i === index ? values[0] ?? 50 : item))}/></div>)}
@@ -365,13 +426,8 @@ function Venn() {
       <Textarea className="answer-box short-answer" rows={2} maxLength={promptLimit} aria-label={shortPrompts[promptIndex]} placeholder={shortPrompts[promptIndex]} value={reply} onChange={event => setReply(event.target.value)}/>
       <div className="helper-row"><span>One sentence is plenty.</span><span>{reply.length}/{promptLimit}</span></div>
      </section>
-     <section className="quick-section trust-panel" aria-labelledby="verify-heading">
-      <h2 id="verify-heading">Real students <em>only.</em></h2>
-      <p>The plan: a code lands in your college inbox in seconds, and you’re in. No approval queue. Automatic checks run as you join, and a person only steps in if something is flagged.</p>
-      <div className="verify-row"><Input inputMode="email" autoComplete="email" aria-label="College email" placeholder="you@college.edu" value={email} onChange={event => { setEmail(event.target.value); setEmailStatus('idle'); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); checkEmail(); } }}/><Button type="button" variant="connect" onClick={checkEmail}>Try it</Button></div>
-      <div className="helper-row"><span role="status">{emailStatus === 'ok' ? 'That’s a college address. At launch, your code would be on its way.' : emailStatus === 'bad' ? 'That doesn’t look like a college address (.edu, .edu.in, .ac.in, .ac.uk…).' : 'Preview only: no code is sent and your email isn’t saved.'}</span></div>
-     </section>
-     <div className="form-footer"><span className="small-note"><LockKeyhole className="size-3"/> {complete ? 'Looking good.' : 'Pick at least one interest to continue.'}</span><Button variant="venn" type="submit" disabled={!complete}>Find my people <ArrowRight/></Button></div>
+     <VerifyPanel auth={auth} onChange={() => router.invalidate()}/>
+     <div className="form-footer"><span className="small-note"><LockKeyhole className="size-3"/> <span role="status">{interests.length === 0 ? 'Pick at least one interest to continue.' : !verified ? 'Verify your college email to continue.' : saveProblem || 'Looking good.'}</span></span><Button variant="venn" type="submit" disabled={!complete || saving}>{saving ? 'Saving…' : 'Find my people'} <ArrowRight/></Button></div>
     </form>
      <div className="mt-5 text-right"><Button variant="link" className="h-auto p-0 text-xs text-muted-foreground" onClick={showMatches}>Explore the demo matches <ArrowRight className="size-3"/></Button></div>
      </div>
@@ -381,7 +437,7 @@ function Venn() {
     <section className="slider-panel" aria-label="Connection preferences"><div className="slider-heading"><strong>What kind of connection?</strong><span className="blend-label">{100 - blend}% work · {blend}% personal</span></div><div className="slider-axis"><span className="axis-label"><BriefcaseBusiness className="size-4"/>Work</span><Slider className="connection-slider" min={0} max={100} step={1} value={[blend]} onValueChange={values => setBlend(values[0] ?? 50)} aria-label="Work to Personal connection"/><span className="axis-label axis-personal">Personal<Smile className="size-4"/></span></div><div className="slider-caption"><span>Study partners. Co-conspirators.</span><span>Same wavelength. Different majors.</span></div></section>
     <div className="results-heading"><strong>{ranked.length} people in your orbit</strong><span>{blend < 50 ? 'A little more work-minded' : blend > 50 ? 'A little more personal' : 'A bit of both'}</span></div>
     <div className="mb-3 text-right"><Link to="/connections" className="inline-flex items-center gap-1 text-xs text-muted-foreground">View connection requests <ArrowRight className="size-3"/></Link></div>
-    <p className="preview-note"><ShieldCheck/> Preview: these are sample profiles, and the badges show checks planned for launch.</p>
+    <p className="preview-note"><ShieldCheck/> These are sample profiles, so their badges are only a preview.</p>
     <div className="match-list">{ranked.map(person => <motion.article layout="position" transition={{ type: 'spring', stiffness: 380, damping: 34 }} key={person.id} className="match-card" tabIndex={0} role="button" aria-label={`View ${person.name}'s profile`} onClick={() => setSelected(person)} onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(person); } }}>
      <div className="card-top"><span className={`avatar ${person.color}`}>{person.name.split(' ').map(part => part[0]).join('')}</span><div className="min-w-0"><h2 className="card-name">{person.name}</h2><div className="card-descriptor">{person.descriptor}</div></div><span className="score">{score(person)}<small>%</small></span></div>
      <TrustBadges/>

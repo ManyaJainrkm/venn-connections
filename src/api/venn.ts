@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
+import { currentStudent } from "../auth/session";
 import { getDb } from "../db/client";
 import {
   connectionRequests,
   people,
   personAnswers,
+  students,
   submissionAnswers,
   submissions,
 } from "../db/schema";
@@ -104,12 +106,31 @@ export const submitOnboarding = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<{ submissionId: number }> => {
     const db = await getDb();
-    const [submission] = await db
-      .insert(submissions)
-      .values({ blend: data.blend, activityPreferences: JSON.stringify(data.profile) })
-      .returning({ id: submissions.id });
+    const { enabled, student } = await currentStudent();
+    if (enabled && !student) throw new Error("verify your college email first");
 
-    if (!submission) throw new Error("failed to create submission");
+    const values = {
+      blend: data.blend,
+      activityPreferences: JSON.stringify(data.profile),
+    };
+    // A verified student has one profile, so editing it updates the same row.
+    const [submission] = student?.submissionId
+      ? await db
+          .update(submissions)
+          .set(values)
+          .where(eq(submissions.id, student.submissionId))
+          .returning({ id: submissions.id })
+      : await db.insert(submissions).values(values).returning({ id: submissions.id });
+
+    if (!submission) throw new Error("failed to save the profile");
+
+    if (student) {
+      await db
+        .update(students)
+        .set({ submissionId: submission.id })
+        .where(eq(students.id, student.id));
+      await db.delete(submissionAnswers).where(eq(submissionAnswers.submissionId, submission.id));
+    }
 
     if (data.reply) {
       await db
@@ -128,24 +149,25 @@ export const setConnection = createServerFn({ method: "POST" })
     if (!Number.isInteger(personId) || personId <= 0) {
       throw new Error("a valid personId is required");
     }
-    const submissionId =
-      input?.submissionId == null ? null : Number(input.submissionId);
+    const submissionId = input?.submissionId == null ? null : Number(input.submissionId);
     return {
-      submissionId:
-        submissionId != null && Number.isInteger(submissionId) ? submissionId : null,
+      submissionId: submissionId != null && Number.isInteger(submissionId) ? submissionId : null,
       personId,
       active: Boolean(input?.active),
     };
   })
   .handler(async ({ data }): Promise<{ active: boolean }> => {
     const db = await getDb();
-    const whereClause =
-      data.submissionId == null
-        ? and(eq(connectionRequests.personId, data.personId))
-        : and(
-            eq(connectionRequests.personId, data.personId),
-            eq(connectionRequests.submissionId, data.submissionId),
-          );
+    const { enabled, student } = await currentStudent();
+    // With verification on, trust the signed-in student, not the id the browser sent.
+    const submissionId = enabled ? (student?.submissionId ?? null) : data.submissionId;
+    if (enabled && submissionId == null) throw new Error("verify and finish your profile first");
+    const whereClause = and(
+      eq(connectionRequests.personId, data.personId),
+      submissionId == null
+        ? isNull(connectionRequests.submissionId)
+        : eq(connectionRequests.submissionId, submissionId),
+    );
 
     const [existing] = await db
       .select({ id: connectionRequests.id })
@@ -160,7 +182,7 @@ export const setConnection = createServerFn({ method: "POST" })
         .where(eq(connectionRequests.id, existing.id));
     } else if (data.active) {
       await db.insert(connectionRequests).values({
-        submissionId: data.submissionId,
+        submissionId,
         personId: data.personId,
         active: true,
       });
@@ -179,10 +201,13 @@ export type ConnectionRequest = {
 };
 
 // List the active "Connect" requests, newest first, with the person each one
-// points at. Powers the /connections page.
+// points at. Powers the /connections page. With verification on, students see
+// only their own.
 export const getConnectionRequests = createServerFn({ method: "GET" }).handler(
   async (): Promise<ConnectionRequest[]> => {
     const db = await getDb();
+    const { enabled, student } = await currentStudent();
+    if (enabled && student?.submissionId == null) return [];
     const rows = await db
       .select({
         id: connectionRequests.id,
@@ -194,7 +219,14 @@ export const getConnectionRequests = createServerFn({ method: "GET" }).handler(
       })
       .from(connectionRequests)
       .innerJoin(people, eq(people.id, connectionRequests.personId))
-      .where(eq(connectionRequests.active, true))
+      .where(
+        and(
+          eq(connectionRequests.active, true),
+          enabled && student?.submissionId != null
+            ? eq(connectionRequests.submissionId, student.submissionId)
+            : undefined,
+        ),
+      )
       .orderBy(desc(connectionRequests.createdAt), desc(connectionRequests.id));
 
     return rows;

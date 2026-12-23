@@ -48,6 +48,32 @@ CREATE TABLE `submissions` (
 	`created_at` text DEFAULT (current_timestamp) NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS `email_codes` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`email` text NOT NULL,
+	`code_hash` text NOT NULL,
+	`ip_hash` text NOT NULL,
+	`attempts` integer DEFAULT 0 NOT NULL,
+	`used` integer DEFAULT false NOT NULL,
+	`created_at` integer NOT NULL,
+	`expires_at` integer NOT NULL
+);
+CREATE INDEX IF NOT EXISTS `email_codes_email_idx` ON `email_codes` (`email`);
+CREATE TABLE IF NOT EXISTS `students` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`email` text NOT NULL,
+	`submission_id` integer,
+	`verified_at` integer NOT NULL,
+	FOREIGN KEY (`submission_id`) REFERENCES `submissions`(`id`) ON UPDATE no action ON DELETE set null
+);
+CREATE UNIQUE INDEX IF NOT EXISTS `students_email_unique` ON `students` (`email`);
+CREATE TABLE IF NOT EXISTS `student_sessions` (
+	`token_hash` text PRIMARY KEY NOT NULL,
+	`student_id` integer NOT NULL,
+	`expires_at` integer NOT NULL,
+	FOREIGN KEY (`student_id`) REFERENCES `students`(`id`) ON UPDATE no action ON DELETE cascade
+);
+
 -- ===== Starter data: the 8 people =====
 INSERT INTO people VALUES(1,'Arjun Mehta','Computer science · 3rd year · serial side-project starter',97,32,'','You both care about making useful things, not just finishing the assignment.','You share a soft spot for the wonderfully overcomplicated.','2026-10-28 01:26:05');
 INSERT INTO people VALUES(2,'Cleo Rivera','Film studies · 2nd year · enthusiastic overthinker',29,98,'avatar-coral','You both like finding a fresh angle on a familiar problem.','Same offbeat humor. Same ability to turn a small tangent into a whole evening.','2026-10-28 01:26:05');
