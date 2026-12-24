@@ -2,11 +2,11 @@
 
 **Live site:** https://manyajainrkm-venn-connections.manyajainrkm.workers.dev/
 
-What Venn is. Most apps match people by category: your major, your job title, your hometown. Venn matches on how you like to spend your time. You move a few sliders, pick up to five interests and, if you like, add one short line. It takes about a minute. The result is one list of people, and one slider that decides what kind of connection you're looking for. Slide it left and you get people to study or build with. Slide it right and you get people who share your sense of humor. The list re-sorts live as you drag. It's for students whose schedules don't leave room for meeting people by chance.
+Most apps match people by category: your major, your job title, your hometown. Venn matches on how you like to spend your time. You move a few sliders, pick up to five interests and, if you like, add one short line. It takes about a minute. The result is one list of people, and one slider that decides what kind of connection you're looking for. Slide it left and you get people to study or build with. Slide it right and you get people who share your sense of humor. The list re-sorts live as you drag. It's for students whose schedules don't leave room for meeting people by chance.
 
 ## How this was built
 
-Venn is my own idea. The concept — matching people on how they write about themselves rather than on categories, with a single Work/Personal slider that re-ranks the list live — is original, and the layout is mine, shaped with references from the sources below.
+Venn is my own idea. The concept — matching people on how they like to spend their time rather than on categories, with a single Work/Personal slider that re-ranks the list live — is original, and the layout is mine, shaped with references from the sources below.
 
 It was built with a mix of AI tools and references rather than a single platform:
 
